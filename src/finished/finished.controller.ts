@@ -25,6 +25,16 @@ export class FinishedController {
     return this.finishedService.createFinished(payload, userId);
   }
 
+  @Roles(UserType.User)
+  @Put('/edit/:id')
+  async updateFinished(
+    @UserId() userId: number,
+    @Param('id') id: string,
+    @Body() payload,
+  ) {
+    return this.finishedService.updateFinished(userId, Number(id), payload);
+  }
+
   @Roles(UserType.Admin, UserType.Root, UserType.User)
   @Get('getVolume')
   async getVolume(

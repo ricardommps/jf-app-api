@@ -130,6 +130,175 @@ export class FinishedService {
     }
   }
 
+  async updateFinished(userId: number, finishedId: number, payload: any) {
+    if (!Number.isInteger(finishedId) || finishedId <= 0) {
+      throw new NotFoundException('Treino finalizado não encontrado');
+    }
+
+    const [context] = await this.finishedRepository.manager.query(
+      `
+        SELECT f.id, f.review, c.user_id AS "teacherUserId",
+               c.name AS "studentName"
+        FROM finished f
+        LEFT JOIN workouts ws ON ws.id = f.workouts_id
+        LEFT JOIN program pws ON pws.id = ws.program_id
+        LEFT JOIN workout w ON w.id = f.workout_id
+        LEFT JOIN program pw ON pw.id = w.program_id
+        LEFT JOIN customer c ON c.id = COALESCE(pws.customer_id, pw.customer_id)
+        WHERE f.id = $1 AND COALESCE(pws.customer_id, pw.customer_id) = $2
+        LIMIT 1
+      `,
+      [finishedId, userId],
+    );
+
+    if (!context) {
+      throw new ForbiddenException('Você não pode editar este treino');
+    }
+
+    if (context.review === true || context.review === 'true') {
+      throw new ForbiddenException(
+        'Este treino já foi revisado e não pode mais ser editado',
+      );
+    }
+
+    const allowedFields = [
+      'executionDay',
+      'distanceInMeters',
+      'durationInSeconds',
+      'paceInSeconds',
+      'rpe',
+      'trimp',
+      'comments',
+      'outdoor',
+      'intensities',
+      'unitMeasurement',
+      'checkList',
+      'coolDownDuration',
+      'coolDownIntensities',
+      'warmUpDuration',
+      'warmUpIntensities',
+    ];
+    const updates = Object.fromEntries(
+      allowedFields
+        .filter((field) => Object.prototype.hasOwnProperty.call(payload, field))
+        .map((field) => [field, payload[field]]),
+    );
+
+    if (updates.executionDay) {
+      const parsedDate = new Date(updates.executionDay);
+      if (Number.isNaN(parsedDate.getTime())) {
+        throw new HttpException('Data de realização inválida', HttpStatus.BAD_REQUEST);
+      }
+      updates.executionDay = updates.executionDay;
+    }
+
+    for (const field of [
+      'distanceInMeters',
+      'durationInSeconds',
+      'paceInSeconds',
+      'rpe',
+      'trimp',
+      'coolDownDuration',
+      'coolDownIntensities',
+      'warmUpDuration',
+      'warmUpIntensities',
+    ]) {
+      if (Object.prototype.hasOwnProperty.call(updates, field)) {
+        const value = Number(updates[field]);
+        if (!Number.isFinite(value) || value < 0) {
+          throw new HttpException(`Valor inválido para ${field}`, HttpStatus.BAD_REQUEST);
+        }
+        updates[field] = value;
+      }
+    }
+
+    const saved = await this.finishedRepository.manager.transaction(
+      async (manager) => {
+        const finishedRepository = manager.getRepository(FinishedEntity);
+        const notificationRepository = manager.getRepository(NotificationEntity);
+        const finished = await finishedRepository.findOne({ where: { id: finishedId } });
+
+        if (!finished || finished.review === true) {
+          throw new ForbiddenException(
+            'Este treino já foi revisado e não pode mais ser editado',
+          );
+        }
+
+        await finishedRepository.update(finishedId, updates);
+        const updated = await finishedRepository.findOne({
+          where: { id: finishedId },
+        });
+
+        if (!updated) {
+          throw new NotFoundException('Treino finalizado não encontrado');
+        }
+
+        const title = 'Treino finalizado editado';
+        const content = `${context.studentName || 'O aluno'} editou os dados do treino finalizado.`;
+        const metadata = {
+          finishedId,
+          studentId: Number(userId),
+          updatedAt: new Date().toISOString(),
+        };
+        const existingNotification = await notificationRepository
+          .createQueryBuilder('notification')
+          .where('notification.recipient_user_id = :teacherUserId', {
+            teacherUserId: Number(context.teacherUserId),
+          })
+          .andWhere(
+            "(notification.link = :link OR notification.metadata ->> 'finishedId' = :link)",
+            { link: String(finishedId) },
+          )
+          .andWhere('notification.type <> :feedbackType', {
+            feedbackType: 'feedback',
+          })
+          .orderBy('notification.created_at', 'DESC')
+          .getOne();
+
+        if (existingNotification) {
+          existingNotification.title = title;
+          existingNotification.content = content;
+          existingNotification.type = 'finished-edited';
+          existingNotification.link = String(finishedId);
+          existingNotification.metadata = metadata;
+          existingNotification.readAt = null;
+          await notificationRepository.save(existingNotification);
+        } else if (Number(context.teacherUserId) > 0) {
+          await this.notificationService.createNotification({
+            recipientUserId: Number(context.teacherUserId),
+            title,
+            content,
+            type: 'finished-edited',
+            link: String(finishedId),
+            metadata,
+          });
+        }
+
+        return updated;
+      },
+    );
+
+    if (typeof updates.comments === 'string' && updates.comments.trim()) {
+      const studentComment = await this.commentRepository.findOne({
+        where: { finishedId, authorId: Number(userId), isAdmin: false },
+        order: { createdAt: 'DESC' },
+      });
+      if (studentComment) {
+        studentComment.content = updates.comments.trim();
+        studentComment.read = false;
+        await this.commentRepository.save(studentComment);
+      } else {
+        await this.commentService.createFinishedCommnet({
+          finishedId,
+          content: updates.comments.trim(),
+          authorUserId: Number(userId),
+        });
+      }
+    }
+
+    return saved;
+  }
+
   private resolveIncomingStravaExternalId(payload: {
     externalId?: unknown;
     linkstrava?: unknown;
