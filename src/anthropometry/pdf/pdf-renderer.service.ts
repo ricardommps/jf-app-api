@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import * as PDFDocument from 'pdfkit';
+import PDFDocument = require('pdfkit');
 import { join } from 'path';
 import { Readable } from 'stream';
 import { PdfSource } from './pdf-source';

@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as swaggerUi from 'swagger-ui-express';
-import * as anthropometryContract from '../../docs/anthropometry/openapi.json';
+import anthropometryContract = require('../../docs/anthropometry/openapi.json');
 
 /** Shared by the local server and the Vercel entrypoint. */
 export function setupSwagger(app: INestApplication): void {

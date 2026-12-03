@@ -1,5 +1,5 @@
 import { EntityManager } from 'typeorm';
-import * as PDFDocument from 'pdfkit';
+import PDFDocument = require('pdfkit');
 import { readPdfSource } from './pdf-source';
 import {
   AnthropometryPdfRenderer,
