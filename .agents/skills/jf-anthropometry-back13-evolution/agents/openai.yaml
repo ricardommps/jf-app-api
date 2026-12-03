@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-13 - Evolução e comparações"
+  short_description: "Fornecer séries e diferenças de medidas corporais"
+  default_prompt: "Use $jf-anthropometry-back13-evolution para executar a BACK-13 de evolução e comparações do backend antropométrico da Foltz, dentro do escopo solicitado."

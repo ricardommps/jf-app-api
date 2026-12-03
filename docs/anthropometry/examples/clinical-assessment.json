@@ -1,0 +1,42 @@
+{
+  "customerId": 101,
+  "assessmentDate": "2026-12-02",
+  "birthDate": "2003-01-01",
+  "equationSex": "male",
+  "weightKg": 70,
+  "heightCm": 175,
+  "protocol": {
+    "code": "jackson-pollock-3",
+    "version": "foltz-2026-12-02-v1"
+  },
+  "perimetry": {
+    "shoulders": 110,
+    "chest": 100,
+    "abdomen": 85,
+    "waist": 80,
+    "hip": 100,
+    "neck": 37,
+    "wrist": 17,
+    "rightArmRelaxed": 30,
+    "leftArmRelaxed": 30,
+    "rightArmContracted": 33,
+    "leftArmContracted": 33,
+    "rightThigh": 50,
+    "leftThigh": 50,
+    "rightCalf": 35,
+    "leftCalf": 35
+  },
+  "skinfolds": {
+    "subscapular": 12,
+    "triceps": 10,
+    "biceps": 6,
+    "chest": 8,
+    "midaxillary": 9,
+    "abdominal": 15,
+    "suprailiac": 14,
+    "thigh": 18,
+    "calf": 10
+  },
+  "interpretation": null,
+  "conclusion": null
+}

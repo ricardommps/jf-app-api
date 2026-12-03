@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-09 - PDF da avaliação"
+  short_description: "Gerar e armazenar relatórios por versão"
+  default_prompt: "Use $jf-anthropometry-back09-pdf para executar a BACK-09 de pdf da avaliação do backend antropométrico da Foltz, dentro do escopo solicitado."

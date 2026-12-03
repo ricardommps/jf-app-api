@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-10 - Publicação"
+  short_description: "Publicar avaliações com resultados e PDF prontos"
+  default_prompt: "Use $jf-anthropometry-back10-publication para executar a BACK-10 de publicação do backend antropométrico da Foltz, dentro do escopo solicitado."

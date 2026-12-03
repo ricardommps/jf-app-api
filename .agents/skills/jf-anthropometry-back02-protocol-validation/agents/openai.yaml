@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-02 - Validação dos protocolos"
+  short_description: "Validar referências e equações dos quatro protocolos"
+  default_prompt: "Use $jf-anthropometry-back02-protocol-validation para executar a BACK-02 de validação dos protocolos do backend antropométrico da Foltz, dentro do escopo solicitado."

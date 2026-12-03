@@ -1,4 +1,8 @@
 export type NotificationV2Metadata = {
+  assessmentId?: number;
+  assessmentVersion?: number;
+  publicationEventId?: string;
+  openingContract?: { status: 'pending-app-support'; resourcePath: string };
   workoutTitle?: string | null;
   workoutSubtitle?: string | null;
   referenceDate?: string | null;

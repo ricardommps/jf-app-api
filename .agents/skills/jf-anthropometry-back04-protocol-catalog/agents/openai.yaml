@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-04 - Catálogo de protocolos"
+  short_description: "Disponibilizar requisitos dinâmicos dos protocolos"
+  default_prompt: "Use $jf-anthropometry-back04-protocol-catalog para executar a BACK-04 de catálogo de protocolos do backend antropométrico da Foltz, dentro do escopo solicitado."

@@ -1,3 +1,4 @@
+import { setupSwagger } from './documentation/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import * as bodyParser from 'body-parser';
@@ -38,6 +39,7 @@ async function bootstrap() {
   app.use(bodyParser.urlencoded({ extended: true }));
 
   app.setGlobalPrefix('api/v2');
+  setupSwagger(app);
 
   app.useGlobalPipes(
     new ValidationPipe({

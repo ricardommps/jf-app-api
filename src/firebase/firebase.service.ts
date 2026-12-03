@@ -1,3 +1,4 @@
+import { pushNotificationsDisabled } from './push-policy';
 // src/firebase/firebase.service.ts
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -134,20 +135,18 @@ export class FirebaseService {
         params?: string; // JSON string opcional
       };
     },
+    beforeDispatch?: () => Promise<void>,
   ): Promise<number> {
-    const disablePushNotifications =
-      this.configService.get<string>('DISABLE_PUSH_NOTIFICATIONS') === 'true';
-    const environment = this.configService.get<string>('NODE_ENV');
-    const envFilePath = this.configService.get<string>('ENV_FILE_PATH');
-
-    // Local runs must not send push notifications to registered devices.
     if (
-      disablePushNotifications ||
-      ['development', 'local', 'test'].includes(environment) ||
-      envFilePath?.endsWith('.env.development.local')
-    ) {
+      pushNotificationsDisabled({
+        DISABLE_PUSH_NOTIFICATIONS: this.configService.get<string>(
+          'DISABLE_PUSH_NOTIFICATIONS',
+        ),
+        NODE_ENV: this.configService.get<string>('NODE_ENV'),
+        ENV_FILE_PATH: this.configService.get<string>('ENV_FILE_PATH'),
+      })
+    )
       return 200;
-    }
 
     const expo = new Expo();
     const tokens = await this.getToken(userId);
@@ -185,6 +184,7 @@ export class FirebaseService {
       }
 
       try {
+        await beforeDispatch?.();
         const result = await expo.sendPushNotificationsAsync(messages);
         const hasError = result.some((r) => r.status !== 'ok');
 

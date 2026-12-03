@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-01 - Contratos e regras"
+  short_description: "Definir contratos da avaliação antropométrica"
+  default_prompt: "Use $jf-anthropometry-back01-contracts para executar a BACK-01 de contratos e regras do backend antropométrico da Foltz, dentro do escopo solicitado."

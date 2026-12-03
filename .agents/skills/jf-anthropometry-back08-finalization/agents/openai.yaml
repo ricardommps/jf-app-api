@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-08 - Finalização e versões"
+  short_description: "Consolidar avaliações e preservar versões"
+  default_prompt: "Use $jf-anthropometry-back08-finalization para executar a BACK-08 de finalização e versões do backend antropométrico da Foltz, dentro do escopo solicitado."

@@ -1,0 +1,277 @@
+{
+  "documentVersion": "1.0.0",
+  "researchOnly": true,
+  "warning": "Vetores matemáticos sintéticos das candidatas, sem validação profissional. Não são exemplos observados dos artigos nem valores clínicos de referência.",
+  "referencePrecisionDigits": 50,
+  "serialization": "Strings preservam dígitos da referência; não alteram tipos numéricos JSON do contrato da API.",
+  "binary64AbsoluteTolerances": {
+    "skinfoldSumMm": "1e-10",
+    "bodyDensity": "1e-10",
+    "bodyFatPercentage": "1e-8",
+    "fatMassKg": "1e-8",
+    "fatFreeMassKg": "1e-8"
+  },
+  "cases": [
+    {
+      "candidateId": "jp3-m-1978-eq5",
+      "synthetic": true,
+      "professionalApproval": null,
+      "input": {
+        "ageYears": 23,
+        "weightKg": 70,
+        "heightCm": 175,
+        "skinfolds": {
+          "subscapular": 12,
+          "triceps": 10,
+          "biceps": 6,
+          "chest": 8,
+          "midaxillary": 9,
+          "abdominal": 15,
+          "suprailiac": 14,
+          "thigh": 18,
+          "calf": 10
+        }
+      },
+      "expectedUnrounded": {
+        "skinfoldSumMm": "41",
+        "bodyDensity": "1.0722547",
+        "bodyFatPercentage": "11.64404781811634866230943077237152702618137276526",
+        "fatMassKg": "8.150833472681444063616601540660068918326960935682",
+        "fatFreeMassKg": "61.849166527318555936383398459339931081673039064318"
+      },
+      "conversionCandidateId": "siri-1961-eq10"
+    },
+    {
+      "candidateId": "jp3-f-1980",
+      "synthetic": true,
+      "professionalApproval": null,
+      "input": {
+        "ageYears": 23,
+        "weightKg": 70,
+        "heightCm": 175,
+        "skinfolds": {
+          "subscapular": 12,
+          "triceps": 10,
+          "biceps": 6,
+          "chest": 8,
+          "midaxillary": 9,
+          "abdominal": 15,
+          "suprailiac": 14,
+          "thigh": 18,
+          "calf": 10
+        }
+      },
+      "expectedUnrounded": {
+        "skinfoldSumMm": "42",
+        "bodyDensity": "1.0586459",
+        "bodyFatPercentage": "17.57844147887409756180040937201003659486141683447",
+        "fatMassKg": "12.304909035211868293260286560407025616402991784129",
+        "fatFreeMassKg": "57.695090964788131706739713439592974383597008215871"
+      },
+      "conversionCandidateId": "siri-1961-eq10"
+    },
+    {
+      "candidateId": "jp7-m-1978-eq1",
+      "synthetic": true,
+      "professionalApproval": null,
+      "input": {
+        "ageYears": 23,
+        "weightKg": 70,
+        "heightCm": 175,
+        "skinfolds": {
+          "subscapular": 12,
+          "triceps": 10,
+          "biceps": 6,
+          "chest": 8,
+          "midaxillary": 9,
+          "abdominal": 15,
+          "suprailiac": 14,
+          "thigh": 18,
+          "calf": 10
+        }
+      },
+      "expectedUnrounded": {
+        "skinfoldSumMm": "86",
+        "bodyDensity": "1.07202868",
+        "bodyFatPercentage": "11.74137803850546237251786957789226310624450830924",
+        "fatMassKg": "8.218964626953823660762508704524584174371155816468",
+        "fatFreeMassKg": "61.781035373046176339237491295475415825628844183532"
+      },
+      "conversionCandidateId": "siri-1961-eq10"
+    },
+    {
+      "candidateId": "jp7-f-1980",
+      "synthetic": true,
+      "professionalApproval": null,
+      "input": {
+        "ageYears": 23,
+        "weightKg": 70,
+        "heightCm": 175,
+        "skinfolds": {
+          "subscapular": 12,
+          "triceps": 10,
+          "biceps": 6,
+          "chest": 8,
+          "midaxillary": 9,
+          "abdominal": 15,
+          "suprailiac": 14,
+          "thigh": 18,
+          "calf": 10
+        }
+      },
+      "expectedUnrounded": {
+        "skinfoldSumMm": "86",
+        "bodyDensity": "1.05779626",
+        "bodyFatPercentage": "17.95400845905807986123906318216704604344129558560",
+        "fatMassKg": "12.56780592134065590286734422751693223040890690992",
+        "fatFreeMassKg": "57.43219407865934409713265577248306776959109309008"
+      },
+      "conversionCandidateId": "siri-1961-eq10"
+    },
+    {
+      "candidateId": "guedes3-m-1985",
+      "synthetic": true,
+      "professionalApproval": null,
+      "input": {
+        "ageYears": 23,
+        "weightKg": 70,
+        "heightCm": 175,
+        "skinfolds": {
+          "subscapular": 12,
+          "triceps": 10,
+          "biceps": 6,
+          "chest": 8,
+          "midaxillary": 9,
+          "abdominal": 15,
+          "suprailiac": 14,
+          "thigh": 18,
+          "calf": 10
+        }
+      },
+      "expectedUnrounded": {
+        "skinfoldSumMm": "39",
+        "bodyDensity": "1.0646632074528029632120071929160994227935977189941",
+        "bodyFatPercentage": "14.93576234712101693394016494008407904319851284243",
+        "fatMassKg": "10.455033642984711853758115458058855330238958989701",
+        "fatFreeMassKg": "59.544966357015288146241884541941144669761041010299"
+      },
+      "conversionCandidateId": "siri-1961-eq10"
+    },
+    {
+      "candidateId": "guedes3-f-1985",
+      "synthetic": true,
+      "professionalApproval": null,
+      "input": {
+        "ageYears": 23,
+        "weightKg": 70,
+        "heightCm": 175,
+        "skinfolds": {
+          "subscapular": 12,
+          "triceps": 10,
+          "biceps": 6,
+          "chest": 8,
+          "midaxillary": 9,
+          "abdominal": 15,
+          "suprailiac": 14,
+          "thigh": 18,
+          "calf": 10
+        }
+      },
+      "expectedUnrounded": {
+        "skinfoldSumMm": "44",
+        "bodyDensity": "1.0504229374597805817359206197623233128469811216320",
+        "bodyFatPercentage": "21.23875759705880251119442315013348929122771097392",
+        "fatMassKg": "14.867130317941161757836096205093442503859397681744",
+        "fatFreeMassKg": "55.132869682058838242163903794906557496140602318256"
+      },
+      "conversionCandidateId": "siri-1961-eq10"
+    },
+    {
+      "candidateId": "petroski4-m-1995-m7",
+      "synthetic": true,
+      "professionalApproval": null,
+      "input": {
+        "ageYears": 23,
+        "weightKg": 70,
+        "heightCm": 175,
+        "skinfolds": {
+          "subscapular": 12,
+          "triceps": 10,
+          "biceps": 6,
+          "chest": 8,
+          "midaxillary": 9,
+          "abdominal": 15,
+          "suprailiac": 14,
+          "thigh": 18,
+          "calf": 10
+        }
+      },
+      "expectedUnrounded": {
+        "skinfoldSumMm": "46",
+        "bodyDensity": "1.06479706",
+        "bodyFatPercentage": "14.87731662219277727908076680827800181942651118890",
+        "fatMassKg": "10.41412163553494409535653676579460127359855783223",
+        "fatFreeMassKg": "59.58587836446505590464346323420539872640144216777"
+      },
+      "conversionCandidateId": "siri-1961-eq10"
+    },
+    {
+      "candidateId": "petroski4-f-1995-f9",
+      "synthetic": true,
+      "professionalApproval": null,
+      "input": {
+        "ageYears": 23,
+        "weightKg": 70,
+        "heightCm": 175,
+        "skinfolds": {
+          "subscapular": 12,
+          "triceps": 10,
+          "biceps": 6,
+          "chest": 8,
+          "midaxillary": 9,
+          "abdominal": 15,
+          "suprailiac": 14,
+          "thigh": 18,
+          "calf": 10
+        }
+      },
+      "expectedUnrounded": {
+        "skinfoldSumMm": "46",
+        "bodyDensity": "1.05368385",
+        "bodyFatPercentage": "19.78038051926106678013523695935929928127872511285",
+        "fatMassKg": "13.846266363482746746094665871551509496895107578995",
+        "fatFreeMassKg": "56.153733636517253253905334128448490503104892421005"
+      },
+      "conversionCandidateId": "siri-1961-eq10"
+    },
+    {
+      "candidateId": "petroski4-f-1995-f11",
+      "synthetic": true,
+      "professionalApproval": null,
+      "input": {
+        "ageYears": 23,
+        "weightKg": 70,
+        "heightCm": 175,
+        "skinfolds": {
+          "subscapular": 12,
+          "triceps": 10,
+          "biceps": 6,
+          "chest": 8,
+          "midaxillary": 9,
+          "abdominal": 15,
+          "suprailiac": 14,
+          "thigh": 18,
+          "calf": 10
+        }
+      },
+      "expectedUnrounded": {
+        "skinfoldSumMm": "51",
+        "bodyDensity": "1.0577263352889692242974268050147214776519659982723",
+        "bodyFatPercentage": "17.98494420087096885169238908865828594314169658084",
+        "fatMassKg": "12.589460940609678196184672362060800160199187606588",
+        "fatFreeMassKg": "57.410539059390321803815327637939199839800812393412"
+      },
+      "conversionCandidateId": "siri-1961-eq10"
+    }
+  ]
+}

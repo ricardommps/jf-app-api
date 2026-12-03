@@ -1,8 +1,9 @@
+import { setupSwagger } from '../src/documentation/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import * as bodyParser from 'body-parser';
-import express from 'express';
+import * as express from 'express';
 
 import { AppModule } from '../src/app.module';
 
@@ -12,11 +13,10 @@ const allowedOrigins = [
   'http://localhost:3000',
 ];
 
-const server = express();
-
-let appInitialized = false;
+let initialization: Promise<ReturnType<typeof express>> | undefined;
 
 async function bootstrap() {
+  const server = express();
   const app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
     bodyParser: false,
   });
@@ -46,6 +46,7 @@ async function bootstrap() {
   app.use(bodyParser.urlencoded({ extended: true }));
 
   app.setGlobalPrefix('api/v2');
+  setupSwagger(app);
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -56,13 +57,16 @@ async function bootstrap() {
   );
 
   await app.init();
-  appInitialized = true;
+  return server;
 }
 
 export default async function handler(req: any, res: any) {
-  if (!appInitialized) {
-    await bootstrap();
+  if (!initialization) {
+    initialization = bootstrap().catch((error) => {
+      initialization = undefined;
+      throw error;
+    });
   }
-
+  const server = await initialization;
   return server(req, res);
 }

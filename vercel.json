@@ -2,7 +2,8 @@
   "version": 2,
   "functions": {
     "api/index.ts": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "{src/anthropometry/pdf/assets/**,docs/anthropometry/openapi.json,node_modules/swagger-ui-dist/**}"
     }
   },
   "rewrites": [

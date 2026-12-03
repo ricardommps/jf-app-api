@@ -6,6 +6,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AppDataSource } from './data-source';
 
+import { AnthropometryModule } from './anthropometry/anthropometry.module';
 import { AppVersionModule } from './app-version/app-version.module';
 import { AuthModule } from './auth/auth.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
@@ -51,6 +52,7 @@ const envFilePath =
     }),
 
     // 🔹 Application modules
+    AnthropometryModule,
     AppVersionModule,
     UserModule,
     AuthModule,

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-05 - Motor de cálculo"
+  short_description: "Calcular indicadores com equações versionadas"
+  default_prompt: "Use $jf-anthropometry-back05-calculation-engine para executar a BACK-05 de motor de cálculo do backend antropométrico da Foltz, dentro do escopo solicitado."

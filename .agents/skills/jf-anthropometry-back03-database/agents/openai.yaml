@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-03 - Banco e migrations"
+  short_description: "Modelar avaliações e histórico antropométrico"
+  default_prompt: "Use $jf-anthropometry-back03-database para executar a BACK-03 de banco e migrations do backend antropométrico da Foltz, dentro do escopo solicitado."

@@ -643,6 +643,10 @@ export class NotificationService {
         : 'feedback-strength';
     }
 
+    if (notification.type === 'anthropometric-assessment') {
+      return 'anthropometric-assessment-published';
+    }
+
     if (notification.type === 'invoice') {
       return 'invoice';
     }
@@ -1143,7 +1147,15 @@ export class NotificationService {
     return { count };
   }
 
+  private assertNotPublicationNotification(type?: string) {
+    if (type === 'anthropometric-assessment')
+      throw new BadRequestException(
+        'Notificações de avaliação são geradas pela publicação.',
+      );
+  }
+
   async createNotification(notification) {
+    this.assertNotPublicationNotification(notification.type);
     await this.validateNotificationRecipient(notification);
 
     return this.notificationRepository.save({
@@ -1154,6 +1166,7 @@ export class NotificationService {
   }
 
   async sendNotification(notification) {
+    this.assertNotPublicationNotification(notification.type);
     if (!notification.recipientId) {
       throw new BadRequestException(
         'Push notification exige recipientId de customer',
@@ -1182,6 +1195,7 @@ export class NotificationService {
   async sendNotificationV2(
     notification: CreateNotificationV2Payload,
   ): Promise<NotificationV2Item> {
+    this.assertNotPublicationNotification(notification.type);
     await this.validateNotificationRecipient(notification);
 
     const notificationToSave: Partial<NotificationEntity> = {
@@ -1260,6 +1274,9 @@ export class NotificationService {
         `Notification id: ${notificationId} not found`,
       );
     }
+
+    this.assertNotPublicationNotification(currentNotification.type);
+    this.assertNotPublicationNotification(notification.type);
 
     const notificationToSave: Partial<NotificationEntity> = {
       ...currentNotification,

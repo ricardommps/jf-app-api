@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-06 - Prévia dos resultados"
+  short_description: "Expor cálculos parciais sem publicar avaliação"
+  default_prompt: "Use $jf-anthropometry-back06-calculation-preview para executar a BACK-06 de prévia dos resultados do backend antropométrico da Foltz, dentro do escopo solicitado."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-15 - Notificação de publicação (opcional)"
+  short_description: "Notificar uma avaliação publicada sem virar feedback"
+  default_prompt: "Use $jf-anthropometry-back15-notifications para executar a BACK-15 de notificação de publicação (opcional) do backend antropométrico da Foltz, dentro do escopo solicitado."

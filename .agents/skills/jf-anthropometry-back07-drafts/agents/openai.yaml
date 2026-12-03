@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-07 - Rascunhos"
+  short_description: "Cadastrar e editar avaliações em rascunho"
+  default_prompt: "Use $jf-anthropometry-back07-drafts para executar a BACK-07 de rascunhos do backend antropométrico da Foltz, dentro do escopo solicitado."

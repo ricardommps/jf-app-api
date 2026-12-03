@@ -103,4 +103,35 @@ describe('FirebaseService push notifications', () => {
       ]);
     },
   );
+  it('awaits the durable delivery boundary before calling Expo', async () => {
+    const service = createService({ NODE_ENV: 'production' });
+    const before = jest.fn().mockResolvedValue(undefined);
+    await service.sendNotificationNew('synthetic-recipient', message, before);
+    const send =
+      jest.mocked(Expo).mock.results[0].value.sendPushNotificationsAsync;
+    expect(before).toHaveBeenCalledTimes(1);
+    expect(before.mock.invocationCallOrder[0]).toBeLessThan(
+      send.mock.invocationCallOrder[0],
+    );
+  });
+  it('does not call Expo if the durable boundary was fenced or cancelled', async () => {
+    const service = createService({ NODE_ENV: 'production' });
+    const log = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    try {
+      await expect(
+        service.sendNotificationNew(
+          'synthetic-recipient',
+          message,
+          jest.fn().mockRejectedValue(new Error('CLAIM_LOST')),
+        ),
+      ).rejects.toThrow();
+      expect(
+        jest.mocked(Expo).mock.results[0].value.sendPushNotificationsAsync,
+      ).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
 });

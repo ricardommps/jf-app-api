@@ -1,0 +1,6191 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Foltz - Avaliação Antropométrica V2",
+    "version": "2.0.0",
+    "description": "Avaliação antropométrica: decisões da assessoria de 02/12/2026. Catálogo foltz-2026-12-02-v1, comparação antes da escolha, continuidade por aluno, todas as 15 perimetrias e nove dobras obrigatórias para finalizar. Classificações somente IMC, RCE e RCQ. pending-v1 preservada e inativa; selecionar explicitamente a nova versão ao retomar rascunhos antigos."
+  },
+  "servers": [
+    {
+      "url": "/api/v2/anthropometry"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Catálogo"
+    },
+    {
+      "name": "Administração"
+    },
+    {
+      "name": "Aluno"
+    }
+  ],
+  "paths": {
+    "/protocols": {
+      "get": {
+        "operationId": "listAnthropometryProtocols",
+        "summary": "Consultar catálogo versionado",
+        "description": "Catálogo autenticado. Variantes pendentes têm usable=false e regras científicas null. active significa versão listada por padrão; não aprovação. includeInactive aceita somente true/false. Todas as nove dobras podem ser registradas adicionalmente; somente requiredSkinfolds da variante aprovada participa do cálculo.",
+        "tags": [
+          "Catálogo"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root",
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "includeInactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProtocolCatalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/preview": {
+      "post": {
+        "operationId": "previewAnthropometry",
+        "summary": "Calcular prévia sem persistência",
+        "description": "Prévia sem persistência. Sem protocolo escolhido e sem seleção anterior aplicável, retorna alternatives para os quatro protocolos ativos. Com seleção anterior aplicável, utiliza automaticamente o mesmo protocolo; mudança incompatível retorna 422 PROTOCOL_SELECTION_LOCKED. Requer vínculo do profissional.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                },
+                "examples": {
+                  "partial": {
+                    "summary": "Dados iniciais, sem medidas",
+                    "value": {
+                      "ageYears": null,
+                      "protocol": null,
+                      "canFinalize": false,
+                      "results": {
+                        "bmi": {
+                          "value": null,
+                          "unit": "kg/m2",
+                          "status": "missing-input",
+                          "reason": "Preencha as medidas necessárias para este cálculo.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "waistHipRatio": {
+                          "value": null,
+                          "unit": "ratio",
+                          "status": "missing-input",
+                          "reason": "Preencha as medidas necessárias para este cálculo.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "waistHeightRatio": {
+                          "value": null,
+                          "unit": "ratio",
+                          "status": "missing-input",
+                          "reason": "Preencha as medidas necessárias para este cálculo.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "skinfoldSumMm": {
+                          "value": null,
+                          "unit": "mm",
+                          "status": "missing-input",
+                          "reason": "Selecione um protocolo validado.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "bodyDensity": {
+                          "value": null,
+                          "unit": "g/cm3",
+                          "status": "missing-input",
+                          "reason": "Selecione um protocolo validado.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "bodyFatPercentage": {
+                          "value": null,
+                          "unit": "%",
+                          "status": "missing-input",
+                          "reason": "Selecione um protocolo validado.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "fatMassKg": {
+                          "value": null,
+                          "unit": "kg",
+                          "status": "missing-input",
+                          "reason": "Selecione um protocolo validado.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "fatFreeMassKg": {
+                          "value": null,
+                          "unit": "kg",
+                          "status": "missing-input",
+                          "reason": "Selecione um protocolo validado.",
+                          "methodVersion": null,
+                          "classification": null
+                        }
+                      },
+                      "issues": [],
+                      "missingFields": [
+                        "birthDate",
+                        "equationSex",
+                        "weightKg",
+                        "heightCm",
+                        "protocol",
+                        "perimetry.waist",
+                        "perimetry.hip"
+                      ]
+                    }
+                  },
+                  "pendingProtocol": {
+                    "summary": "Índices disponíveis e composição corporal pendente",
+                    "value": {
+                      "ageYears": 36,
+                      "protocol": {
+                        "code": "jackson-pollock-3",
+                        "version": "pending-v1"
+                      },
+                      "canFinalize": false,
+                      "results": {
+                        "bmi": {
+                          "value": 24.69,
+                          "unit": "kg/m2",
+                          "status": "ready",
+                          "reason": null,
+                          "methodVersion": "bmi-kg-cm-v1",
+                          "classification": null
+                        },
+                        "waistHipRatio": {
+                          "value": 0.8,
+                          "unit": "ratio",
+                          "status": "ready",
+                          "reason": null,
+                          "methodVersion": "waist-hip-cm-v1",
+                          "classification": null
+                        },
+                        "waistHeightRatio": {
+                          "value": 0.444,
+                          "unit": "ratio",
+                          "status": "ready",
+                          "reason": null,
+                          "methodVersion": "waist-height-cm-v1",
+                          "classification": null
+                        },
+                        "skinfoldSumMm": {
+                          "value": null,
+                          "unit": "mm",
+                          "status": "pending-validation",
+                          "reason": "O protocolo ainda não está liberado.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "bodyDensity": {
+                          "value": null,
+                          "unit": "g/cm3",
+                          "status": "pending-validation",
+                          "reason": "O protocolo ainda não está liberado.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "bodyFatPercentage": {
+                          "value": null,
+                          "unit": "%",
+                          "status": "pending-validation",
+                          "reason": "O protocolo ainda não está liberado.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "fatMassKg": {
+                          "value": null,
+                          "unit": "kg",
+                          "status": "pending-validation",
+                          "reason": "O protocolo ainda não está liberado.",
+                          "methodVersion": null,
+                          "classification": null
+                        },
+                        "fatFreeMassKg": {
+                          "value": null,
+                          "unit": "kg",
+                          "status": "pending-validation",
+                          "reason": "O protocolo ainda não está liberado.",
+                          "methodVersion": null,
+                          "classification": null
+                        }
+                      },
+                      "issues": [
+                        {
+                          "field": "protocol",
+                          "code": "PROTOCOL_NOT_VALIDATED",
+                          "message": "Aguardando definição da técnica de coleta e aprovação profissional."
+                        }
+                      ],
+                      "missingFields": []
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Protocolo escolhido incompatível com a continuidade do aluno (PROTOCOL_SELECTION_LOCKED), ou protocolo não aplicável.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewInput"
+              },
+              "examples": {
+                "currentComplete": {
+                  "summary": "Avaliação completa — versão atual (troque customerId por aluno vinculado)",
+                  "value": {
+                    "customerId": 101,
+                    "assessmentDate": "2026-12-02",
+                    "birthDate": "2003-01-01",
+                    "equationSex": "male",
+                    "weightKg": 70,
+                    "heightCm": 175,
+                    "protocol": {
+                      "code": "jackson-pollock-3",
+                      "version": "foltz-2026-12-02-v1"
+                    },
+                    "perimetry": {
+                      "shoulders": 110,
+                      "chest": 100,
+                      "abdomen": 85,
+                      "waist": 80,
+                      "hip": 100,
+                      "neck": 37,
+                      "wrist": 17,
+                      "rightArmRelaxed": 30,
+                      "leftArmRelaxed": 30,
+                      "rightArmContracted": 33,
+                      "leftArmContracted": 33,
+                      "rightThigh": 50,
+                      "leftThigh": 50,
+                      "rightCalf": 35,
+                      "leftCalf": 35
+                    },
+                    "skinfolds": {
+                      "subscapular": 12,
+                      "triceps": 10,
+                      "biceps": 6,
+                      "chest": 8,
+                      "midaxillary": 9,
+                      "abdominal": 15,
+                      "suprailiac": 14,
+                      "thigh": 18,
+                      "calf": 10
+                    },
+                    "interpretation": null,
+                    "conclusion": null
+                  }
+                },
+                "initialComparison": {
+                  "summary": "Primeira avaliação — prévia sem escolha; selecionar antes de finalizar",
+                  "value": {
+                    "customerId": 101,
+                    "assessmentDate": "2026-12-02",
+                    "birthDate": "2003-01-01",
+                    "equationSex": "male",
+                    "weightKg": 70,
+                    "heightCm": 175,
+                    "protocol": null,
+                    "perimetry": {
+                      "shoulders": 110,
+                      "chest": 100,
+                      "abdomen": 85,
+                      "waist": 80,
+                      "hip": 100,
+                      "neck": 37,
+                      "wrist": 17,
+                      "rightArmRelaxed": 30,
+                      "leftArmRelaxed": 30,
+                      "rightArmContracted": 33,
+                      "leftArmContracted": 33,
+                      "rightThigh": 50,
+                      "leftThigh": 50,
+                      "rightCalf": 35,
+                      "leftCalf": 35
+                    },
+                    "skinfolds": {
+                      "subscapular": 12,
+                      "triceps": 10,
+                      "biceps": 6,
+                      "chest": 8,
+                      "midaxillary": 9,
+                      "abdominal": 15,
+                      "suprailiac": 14,
+                      "thigh": 18,
+                      "calf": 10
+                    },
+                    "interpretation": null,
+                    "conclusion": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/assessments": {
+      "post": {
+        "operationId": "createAnthropometryDraft",
+        "summary": "Criar rascunho",
+        "description": "Cria avaliação lógica e primeira versão draft/revision1, com aluno/data suficientes e campos presentes válidos. Ator e nomes vêm do token/cadastro; exige vínculo mesmo para Root. Idempotency-Key obrigatória, mesma entrada normalizada devolve resposta original por 24h; chave com outros dados retorna409. Revalida vínculo antes de replay. Protocolo pendente pode ser selecionado; nova seleção inativa é422. Transação sem cálculos persistidos, PDF ou notificação.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDetail"
+                },
+                "example": {
+                  "assessment": {
+                    "id": 1,
+                    "version": 1,
+                    "revision": 1,
+                    "status": "draft",
+                    "isVisibleToStudent": false,
+                    "customer": {
+                      "id": 101,
+                      "name": "Aluno sintético"
+                    },
+                    "evaluator": {
+                      "id": 7,
+                      "name": "Profissional sintético"
+                    },
+                    "data": {
+                      "assessmentDate": "2026-10-15",
+                      "birthDate": "1990-06-10",
+                      "equationSex": "male",
+                      "weightKg": 80,
+                      "heightCm": 180,
+                      "protocol": {
+                        "code": "jackson-pollock-3",
+                        "version": "pending-v1"
+                      },
+                      "perimetry": {
+                        "shoulders": null,
+                        "chest": null,
+                        "abdomen": null,
+                        "waist": 80,
+                        "hip": 100,
+                        "neck": null,
+                        "wrist": null,
+                        "rightArmRelaxed": null,
+                        "leftArmRelaxed": null,
+                        "rightArmContracted": null,
+                        "leftArmContracted": null,
+                        "rightThigh": null,
+                        "leftThigh": null,
+                        "rightCalf": null,
+                        "leftCalf": null
+                      },
+                      "skinfolds": {
+                        "subscapular": null,
+                        "triceps": null,
+                        "biceps": 6,
+                        "chest": null,
+                        "midaxillary": null,
+                        "abdominal": null,
+                        "suprailiac": null,
+                        "thigh": null,
+                        "calf": null
+                      },
+                      "notes": "Exemplo sintético.",
+                      "interpretation": null,
+                      "conclusion": null
+                    },
+                    "ageYears": 36,
+                    "results": null,
+                    "scientificSnapshot": null,
+                    "reopenReason": null,
+                    "createdAt": "2026-11-02T19:10:25.545Z",
+                    "updatedAt": "2026-11-02T19:10:25.545Z",
+                    "finalizedAt": null,
+                    "publishedAt": null,
+                    "pdf": {
+                      "status": "not-requested",
+                      "documentId": null,
+                      "templateVersion": null,
+                      "generatedAt": null,
+                      "errorCode": null
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de estado, concorrência ou idempotência.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Incompletude na finalização ou impedimento de cálculo/protocolo. Inclui PROTOCOL_SELECTION_LOCKED ao tentar alterar um protocolo ainda aplicável.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAssessment"
+              },
+              "examples": {
+                "currentComplete": {
+                  "summary": "Avaliação completa — versão atual (troque customerId por aluno vinculado)",
+                  "value": {
+                    "customerId": 101,
+                    "assessmentDate": "2026-12-02",
+                    "birthDate": "2003-01-01",
+                    "equationSex": "male",
+                    "weightKg": 70,
+                    "heightCm": 175,
+                    "protocol": {
+                      "code": "jackson-pollock-3",
+                      "version": "foltz-2026-12-02-v1"
+                    },
+                    "perimetry": {
+                      "shoulders": 110,
+                      "chest": 100,
+                      "abdomen": 85,
+                      "waist": 80,
+                      "hip": 100,
+                      "neck": 37,
+                      "wrist": 17,
+                      "rightArmRelaxed": 30,
+                      "leftArmRelaxed": 30,
+                      "rightArmContracted": 33,
+                      "leftArmContracted": 33,
+                      "rightThigh": 50,
+                      "leftThigh": 50,
+                      "rightCalf": 35,
+                      "leftCalf": 35
+                    },
+                    "skinfolds": {
+                      "subscapular": 12,
+                      "triceps": 10,
+                      "biceps": 6,
+                      "chest": 8,
+                      "midaxillary": 9,
+                      "abdominal": 15,
+                      "suprailiac": 14,
+                      "thigh": 18,
+                      "calf": 10
+                    },
+                    "interpretation": null,
+                    "conclusion": null
+                  }
+                },
+                "initialComparison": {
+                  "summary": "Primeira avaliação — prévia sem escolha; selecionar antes de finalizar",
+                  "value": {
+                    "customerId": 101,
+                    "assessmentDate": "2026-12-02",
+                    "birthDate": "2003-01-01",
+                    "equationSex": "male",
+                    "weightKg": 70,
+                    "heightCm": 175,
+                    "protocol": null,
+                    "perimetry": {
+                      "shoulders": 110,
+                      "chest": 100,
+                      "abdomen": 85,
+                      "waist": 80,
+                      "hip": 100,
+                      "neck": 37,
+                      "wrist": 17,
+                      "rightArmRelaxed": 30,
+                      "leftArmRelaxed": 30,
+                      "rightArmContracted": 33,
+                      "leftArmContracted": 33,
+                      "rightThigh": 50,
+                      "leftThigh": 50,
+                      "rightCalf": 35,
+                      "leftCalf": 35
+                    },
+                    "skinfolds": {
+                      "subscapular": 12,
+                      "triceps": 10,
+                      "biceps": 6,
+                      "chest": 8,
+                      "midaxillary": 9,
+                      "abdominal": 15,
+                      "suprailiac": 14,
+                      "thigh": 18,
+                      "calf": 10
+                    },
+                    "interpretation": null,
+                    "conclusion": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/customers/{customerId}/assessments": {
+      "get": {
+        "operationId": "listCustomerAnthropometry",
+        "summary": "Consultar histórico administrativo",
+        "description": "Implementado BACK-11. Requer Admin/Root e vínculo atual customer.userId=actorId (Root não ignora vínculo). Lista todas as versões, incluindo draft, finalized e publicações substituídas; informa isVisibleToStudent. Filtros from/to inclusivos por assessmentDate, status e protocol com protocolVersion opcional. protocolVersion exige protocol; intervalos invertidos ou queries desconhecidas/repetidas/malformadas retornam 400. Ordenação fixa assessmentDate desc, id lógico desc, version desc, anterior à paginação. Padrão page=1/pageSize=20; pageSize máximo100. Resposta resumida sem medidas, textos longos ou snapshot científico; results=null em draft e PDF apenas metadados, sem chaves/bytes/URLs. Aluno autorizado sem avaliações:200 vazio; ausente/fora do vínculo:404. Count e página usam snapshot REPEATABLE READ, com leituras em lote limitadas à página.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "finalized",
+                "published"
+              ]
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "protocol",
+            "in": "query",
+            "required": false,
+            "description": "Código do protocolo; inclui versões arquivadas gravadas no histórico.",
+            "schema": {
+              "$ref": "#/components/schemas/ProtocolCode"
+            }
+          },
+          {
+            "name": "protocolVersion",
+            "in": "query",
+            "required": false,
+            "description": "Versão exata gravada; exige protocol. Não resolve automaticamente para versão atual.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "\\S"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Histórico paginado por versão; total conta revisões, não apenas avaliações lógicas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": 1,
+                      "version": 1,
+                      "revision": 1,
+                      "assessmentDate": "2026-10-15",
+                      "status": "draft",
+                      "isVisibleToStudent": false,
+                      "customer": {
+                        "id": 101,
+                        "name": "Aluno sintético"
+                      },
+                      "protocol": null,
+                      "results": null,
+                      "pdf": {
+                        "status": "not-requested",
+                        "documentId": null,
+                        "templateVersion": null,
+                        "generatedAt": null,
+                        "errorCode": null
+                      }
+                    }
+                  ],
+                  "pagination": {
+                    "page": 1,
+                    "pageSize": 20,
+                    "total": 1,
+                    "totalPages": 1
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/assessments/{id}/versions/{version}": {
+      "get": {
+        "operationId": "getAnthropometryVersion",
+        "summary": "Consultar versão administrativa",
+        "description": "Projeção administrativa por versão, restrita ao vínculo atual do profissional. Leitura consistente em transação REPEATABLE READ. Rascunho retorna results/scientificSnapshot null; não calcula nem usa dados atuais do cadastro como histórico. Sem acesso por token de aluno.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDetail"
+                },
+                "example": {
+                  "assessment": {
+                    "id": 1,
+                    "version": 1,
+                    "revision": 2,
+                    "status": "draft",
+                    "isVisibleToStudent": false,
+                    "customer": {
+                      "id": 101,
+                      "name": "Aluno sintético"
+                    },
+                    "evaluator": {
+                      "id": 7,
+                      "name": "Profissional sintético"
+                    },
+                    "data": {
+                      "assessmentDate": "2026-10-15",
+                      "birthDate": "1990-06-10",
+                      "equationSex": "male",
+                      "weightKg": 80,
+                      "heightCm": 180,
+                      "protocol": {
+                        "code": "jackson-pollock-3",
+                        "version": "pending-v1"
+                      },
+                      "perimetry": {
+                        "shoulders": null,
+                        "chest": null,
+                        "abdomen": null,
+                        "waist": 79.5,
+                        "hip": 100,
+                        "neck": null,
+                        "wrist": null,
+                        "rightArmRelaxed": null,
+                        "leftArmRelaxed": null,
+                        "rightArmContracted": null,
+                        "leftArmContracted": null,
+                        "rightThigh": null,
+                        "leftThigh": null,
+                        "rightCalf": null,
+                        "leftCalf": null
+                      },
+                      "skinfolds": {
+                        "subscapular": null,
+                        "triceps": null,
+                        "biceps": 6,
+                        "chest": null,
+                        "midaxillary": null,
+                        "abdominal": null,
+                        "suprailiac": null,
+                        "thigh": null,
+                        "calf": null
+                      },
+                      "notes": null,
+                      "interpretation": null,
+                      "conclusion": null
+                    },
+                    "ageYears": 36,
+                    "results": null,
+                    "scientificSnapshot": null,
+                    "reopenReason": null,
+                    "createdAt": "2026-11-02T19:10:25.545Z",
+                    "updatedAt": "2026-11-02T19:10:25.583Z",
+                    "finalizedAt": null,
+                    "publishedAt": null,
+                    "pdf": {
+                      "status": "not-requested",
+                      "documentId": null,
+                      "templateVersion": null,
+                      "generatedAt": null,
+                      "errorCode": null
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      },
+      "patch": {
+        "operationId": "updateAnthropometryDraft",
+        "summary": "Editar campos do rascunho",
+        "description": "Edita somente draft com expectedRevision obrigatório; dados e medidas na mesma transação. Omissão preserva e null limpa campos opcionais; objetos de medidas não aceitam null. Merge validado depois de aplicado sobre a versão atual. Protocolos extras não apagam medidas; data altera idade derivada. Nova seleção inativa é422; versão antiga inativa preservada é permitida. Revisão antiga ou versão consolidada retorna409, sem alterações parciais.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDetail"
+                },
+                "example": {
+                  "assessment": {
+                    "id": 1,
+                    "version": 1,
+                    "revision": 2,
+                    "status": "draft",
+                    "isVisibleToStudent": false,
+                    "customer": {
+                      "id": 101,
+                      "name": "Aluno sintético"
+                    },
+                    "evaluator": {
+                      "id": 7,
+                      "name": "Profissional sintético"
+                    },
+                    "data": {
+                      "assessmentDate": "2026-10-15",
+                      "birthDate": "1990-06-10",
+                      "equationSex": "male",
+                      "weightKg": 80,
+                      "heightCm": 180,
+                      "protocol": {
+                        "code": "jackson-pollock-3",
+                        "version": "pending-v1"
+                      },
+                      "perimetry": {
+                        "shoulders": null,
+                        "chest": null,
+                        "abdomen": null,
+                        "waist": 79.5,
+                        "hip": 100,
+                        "neck": null,
+                        "wrist": null,
+                        "rightArmRelaxed": null,
+                        "leftArmRelaxed": null,
+                        "rightArmContracted": null,
+                        "leftArmContracted": null,
+                        "rightThigh": null,
+                        "leftThigh": null,
+                        "rightCalf": null,
+                        "leftCalf": null
+                      },
+                      "skinfolds": {
+                        "subscapular": null,
+                        "triceps": null,
+                        "biceps": 6,
+                        "chest": null,
+                        "midaxillary": null,
+                        "abdominal": null,
+                        "suprailiac": null,
+                        "thigh": null,
+                        "calf": null
+                      },
+                      "notes": null,
+                      "interpretation": null,
+                      "conclusion": null
+                    },
+                    "ageYears": 36,
+                    "results": null,
+                    "scientificSnapshot": null,
+                    "reopenReason": null,
+                    "createdAt": "2026-11-02T19:10:25.545Z",
+                    "updatedAt": "2026-11-02T19:10:25.583Z",
+                    "finalizedAt": null,
+                    "publishedAt": null,
+                    "pdf": {
+                      "status": "not-requested",
+                      "documentId": null,
+                      "templateVersion": null,
+                      "generatedAt": null,
+                      "errorCode": null
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de estado, concorrência ou idempotência.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Incompletude na finalização ou impedimento de cálculo/protocolo. Inclui PROTOCOL_SELECTION_LOCKED ao tentar alterar um protocolo ainda aplicável.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDraft"
+              },
+              "example": {
+                "expectedRevision": 1,
+                "perimetry": {
+                  "waist": 79.5
+                },
+                "notes": null
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/assessments/{id}/versions/{version}/finalize": {
+      "post": {
+        "operationId": "finalizeAnthropometry",
+        "summary": "Finalizar snapshot",
+        "description": "Recalcula exclusivamente os dados persistidos da versão draft, confere campos, aplicabilidade e aprovação científica pelo mesmo motor da prévia. Escreve resultados brutos e snapshot com critérios e consolida em transação; revision incrementa uma vez. Não publica, gera PDF ou notifica. Exige vínculo atual mesmo para Root, expectedRevision e Idempotency-Key. Replay é autorizado antes da conferência de estado/revisão consumida. Os oito protocolos reais atualmente retornam422 por pendência científica quando completos; dados incompletos retornam422 INCOMPLETE_ASSESSMENT.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDetail"
+                },
+                "examples": {
+                  "syntheticFlow": {
+                    "summary": "Exemplo estrutural com método fictício; não disponível no catálogo de produção.",
+                    "value": {
+                      "assessment": {
+                        "id": 1,
+                        "version": 1,
+                        "revision": 2,
+                        "status": "finalized",
+                        "isVisibleToStudent": false,
+                        "customer": {
+                          "id": 101,
+                          "name": "Aluno sintético"
+                        },
+                        "evaluator": {
+                          "id": 7,
+                          "name": "Profissional sintético"
+                        },
+                        "data": {
+                          "assessmentDate": "2026-10-15",
+                          "birthDate": "1990-06-10",
+                          "equationSex": "male",
+                          "weightKg": 80,
+                          "heightCm": 180,
+                          "protocol": {
+                            "code": "jackson-pollock-3",
+                            "version": "synthetic-finalization-example"
+                          },
+                          "perimetry": {
+                            "shoulders": null,
+                            "chest": null,
+                            "abdomen": null,
+                            "waist": 80,
+                            "hip": 100,
+                            "neck": null,
+                            "wrist": null,
+                            "rightArmRelaxed": null,
+                            "leftArmRelaxed": null,
+                            "rightArmContracted": null,
+                            "leftArmContracted": null,
+                            "rightThigh": null,
+                            "leftThigh": null,
+                            "rightCalf": null,
+                            "leftCalf": null
+                          },
+                          "skinfolds": {
+                            "subscapular": null,
+                            "triceps": null,
+                            "biceps": null,
+                            "chest": 8,
+                            "midaxillary": null,
+                            "abdominal": 15,
+                            "suprailiac": null,
+                            "thigh": 18,
+                            "calf": null
+                          },
+                          "notes": null,
+                          "interpretation": null,
+                          "conclusion": null
+                        },
+                        "ageYears": 36,
+                        "results": {
+                          "bmi": {
+                            "value": 24.69,
+                            "unit": "kg/m2",
+                            "status": "ready",
+                            "reason": null,
+                            "methodVersion": "bmi-kg-cm-v1",
+                            "classification": null
+                          },
+                          "bodyDensity": {
+                            "value": 1.04136,
+                            "unit": "g/cm3",
+                            "status": "ready",
+                            "reason": null,
+                            "methodVersion": "synthetic-density",
+                            "classification": null
+                          },
+                          "bodyFatPercentage": {
+                            "value": 10.41,
+                            "unit": "%",
+                            "status": "ready",
+                            "reason": null,
+                            "methodVersion": "synthetic-conversion",
+                            "classification": null
+                          },
+                          "fatFreeMassKg": {
+                            "value": 71.67,
+                            "unit": "kg",
+                            "status": "ready",
+                            "reason": null,
+                            "methodVersion": "fat-free-mass-balance-v1",
+                            "classification": null
+                          },
+                          "fatMassKg": {
+                            "value": 8.33,
+                            "unit": "kg",
+                            "status": "ready",
+                            "reason": null,
+                            "methodVersion": "fat-mass-fraction-v1",
+                            "classification": null
+                          },
+                          "skinfoldSumMm": {
+                            "value": 41,
+                            "unit": "mm",
+                            "status": "ready",
+                            "reason": null,
+                            "methodVersion": "synthetic-density",
+                            "classification": null
+                          },
+                          "waistHeightRatio": {
+                            "value": 0.444,
+                            "unit": "ratio",
+                            "status": "ready",
+                            "reason": null,
+                            "methodVersion": "waist-height-cm-v1",
+                            "classification": null
+                          },
+                          "waistHipRatio": {
+                            "value": 0.8,
+                            "unit": "ratio",
+                            "status": "ready",
+                            "reason": null,
+                            "methodVersion": "waist-hip-cm-v1",
+                            "classification": null
+                          }
+                        },
+                        "scientificSnapshot": {
+                          "protocol": {
+                            "code": "jackson-pollock-3",
+                            "version": "synthetic-finalization-example"
+                          },
+                          "references": [
+                            {
+                              "url": null,
+                              "title": "Synthetic fixture",
+                              "citation": "Not scientific evidence. Never registered in production."
+                            }
+                          ],
+                          "equationSex": "male",
+                          "appliedRules": {
+                            "criteria": "Synthetic fixture only.",
+                            "maxAgeYears": 61,
+                            "minAgeYears": 18,
+                            "requiresAge": true,
+                            "methodVersion": "synthetic-density",
+                            "requiredInputs": [
+                              "ageYears"
+                            ],
+                            "requiredSkinfolds": [
+                              "chest",
+                              "abdominal",
+                              "thigh"
+                            ],
+                            "densityConversionVersion": "synthetic-conversion"
+                          },
+                          "methodVersion": "synthetic-density",
+                          "criteriaVersion": "synthetic-only",
+                          "calculationEngineVersion": "anthropometry-engine-v1",
+                          "densityConversionVersion": "synthetic-conversion"
+                        },
+                        "reopenReason": null,
+                        "createdAt": "2026-11-02T19:34:16.255Z",
+                        "updatedAt": "2026-11-02T19:34:16.293Z",
+                        "finalizedAt": "2026-11-02T19:34:16.293Z",
+                        "publishedAt": null,
+                        "pdf": {
+                          "status": "not-requested",
+                          "documentId": null,
+                          "templateVersion": null,
+                          "generatedAt": null,
+                          "errorCode": null
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de estado, concorrência ou idempotência.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Incompletude na finalização ou impedimento de cálculo/protocolo. Inclui PROTOCOL_SELECTION_LOCKED ao tentar alterar um protocolo ainda aplicável.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 422,
+                  "code": "PROTOCOL_NOT_VALIDATED",
+                  "message": "O protocolo ainda não está liberado.",
+                  "errors": [
+                    {
+                      "field": "protocol",
+                      "code": "PROTOCOL_NOT_VALIDATED",
+                      "message": "Aguardando aprovação profissional."
+                    }
+                  ],
+                  "requestId": "synthetic-request-id"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionAction"
+              },
+              "example": {
+                "expectedRevision": 1
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/assessments/{id}/versions/{version}/reopen": {
+      "post": {
+        "operationId": "reopenAnthropometry",
+        "summary": "Criar nova versão de rascunho",
+        "description": "Reabre finalized/published criando nova versão draft com motivo obrigatório, origem, dados/medidas/parecer copiados e revisão1. Não copia resultados/snapshot científico nem PDF. Preserva integralmente fonte, publicação visível e documento. Versão nova é max(version)+1, inclusive ao escolher origem antiga. Um só rascunho ativo por avaliação. Exige vínculo, expectedRevision e Idempotency-Key; sem recalcular nem consultar métodos futuros para reabrir.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDetail"
+                },
+                "examples": {
+                  "syntheticFlow": {
+                    "summary": "Nova versão do exemplo fictício, sem sobrescrever a origem.",
+                    "value": {
+                      "assessment": {
+                        "id": 1,
+                        "version": 2,
+                        "revision": 1,
+                        "status": "draft",
+                        "isVisibleToStudent": false,
+                        "customer": {
+                          "id": 101,
+                          "name": "Aluno sintético"
+                        },
+                        "evaluator": {
+                          "id": 7,
+                          "name": "Profissional sintético"
+                        },
+                        "data": {
+                          "assessmentDate": "2026-10-15",
+                          "birthDate": "1990-06-10",
+                          "equationSex": "male",
+                          "weightKg": 80,
+                          "heightCm": 180,
+                          "protocol": {
+                            "code": "jackson-pollock-3",
+                            "version": "synthetic-finalization-example"
+                          },
+                          "perimetry": {
+                            "shoulders": null,
+                            "chest": null,
+                            "abdomen": null,
+                            "waist": 80,
+                            "hip": 100,
+                            "neck": null,
+                            "wrist": null,
+                            "rightArmRelaxed": null,
+                            "leftArmRelaxed": null,
+                            "rightArmContracted": null,
+                            "leftArmContracted": null,
+                            "rightThigh": null,
+                            "leftThigh": null,
+                            "rightCalf": null,
+                            "leftCalf": null
+                          },
+                          "skinfolds": {
+                            "subscapular": null,
+                            "triceps": null,
+                            "biceps": null,
+                            "chest": 8,
+                            "midaxillary": null,
+                            "abdominal": 15,
+                            "suprailiac": null,
+                            "thigh": 18,
+                            "calf": null
+                          },
+                          "notes": null,
+                          "interpretation": null,
+                          "conclusion": null
+                        },
+                        "ageYears": 36,
+                        "results": null,
+                        "scientificSnapshot": null,
+                        "reopenReason": "Revisão sintética.",
+                        "createdAt": "2026-11-02T19:34:16.325Z",
+                        "updatedAt": "2026-11-02T19:34:16.325Z",
+                        "finalizedAt": null,
+                        "publishedAt": null,
+                        "pdf": {
+                          "status": "not-requested",
+                          "documentId": null,
+                          "templateVersion": null,
+                          "generatedAt": null,
+                          "errorCode": null
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de estado, concorrência ou idempotência.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Incompletude na finalização ou impedimento de cálculo/protocolo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenInput"
+              },
+              "example": {
+                "expectedRevision": 2,
+                "reason": "Revisão de medidas solicitada pelo profissional."
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/assessments/{id}/versions/{version}/publish": {
+      "post": {
+        "operationId": "publishAnthropometry",
+        "summary": "Publicar versão consolidada",
+        "description": "Implementado BACK-10. Exige vínculo profissional atual, versão finalized, expectedRevision, snapshot/resultados completos, aprovação da mesma versão/sexo/protocolo/critério e PDF ready íntegro com hash da mesma fonte. Sem recálculo ou geração de PDF. BACK-15 cria uma notificação V2 própria e evento deduplicado na mesma transação; somente após commit tenta push, sem alterar o retorno se a entrega falhar. Replay pode retomar preparação pendente/falha segura (até3 tentativas), mas nunca duplica a notificação nem reenvia push de resultado incerto. Nenhuma notificação retroativa para versões publicadas antes desta feature. Commit atômico torna a versão visível e oculta a publicação anterior somente desta avaliação. Versão finalized anterior à publicação visível é rejeitada (409 NEWER_VERSION_PUBLISHED). Mesma chave/payload devolve resposta original; payload divergente retorna 409. Versão já published retorna 200 sem alterar revisão/datas/visibilidade, inclusive com nova chave ou após 24h: nunca reativa histórico. expectedRevision divergente só bloqueia novas transições; replay/published são no-op. Respostas idempotentes são históricas; para estado atual consultar GET da versão.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Publicação confirmada após commit ou resposta idempotente, sem duplicar efeitos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDetail"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "REVISION_CONFLICT, INVALID_STATE, IDEMPOTENCY_CONFLICT, PDF_NOT_READY ou NEWER_VERSION_PUBLISHED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Snapshot incompleto, protocolo sem aprovação ou critérios divergentes do snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PDF_UNAVAILABLE: conteúdo privado ausente, tamanho/hash inválidos ou fonte divergente. Nenhuma mudança de visibilidade.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionAction"
+              },
+              "example": {
+                "expectedRevision": 2
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented",
+        "x-publication-notification": {
+          "type": "anthropometric-assessment",
+          "variant": "anthropometric-assessment-published",
+          "consumerList": "/api/v2/notification/v2",
+          "deduplication": "assessmentId + assessmentVersion + published",
+          "navigationStatus": "pending-app-support",
+          "schema": "#/components/schemas/AnthropometryNotificationMetadata"
+        }
+      }
+    },
+    "/assessments/{id}/versions/{version}/pdf": {
+      "get": {
+        "operationId": "getAdminAnthropometryPdf",
+        "summary": "Consultar status e acesso ao PDF",
+        "description": "Implementado BACK-09. Retorna downloadPath relativo apenas quando ready. downloadUrl e expiresAt são null: o cliente deve usar Bearer no GET do arquivo. Profissional exige vínculo atual; aluno somente a própria versão published e visível. Sem efeitos de geração.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root",
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfAccess"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de estado, concorrência ou idempotência.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Incompletude na finalização ou impedimento de cálculo/protocolo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência de PDF indisponível.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/assessments/{id}/versions/{version}/pdf/retry": {
+      "post": {
+        "operationId": "retryAnthropometryPdf",
+        "summary": "Solicitar geração/reprocessamento de PDF",
+        "description": "Implementado BACK-09. Cria ou retoma geração privada da versão consolidada com expectedRevision e Idempotency-Key. A execução é aguardada na invocação (sem trabalho solto após resposta); 202 devolve o resumo aceito antes da execução. Consulte GET pdf para estado final. Repetição da chave devolve o mesmo resumo e só retoma pending; erro exige nova chave. ready nunca sobrescreve. Claim com lease de 20 segundos permite recuperar interrupção por nova chamada. Não publica.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "\\S"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de estado, concorrência ou idempotência.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Incompletude na finalização ou impedimento de cálculo/protocolo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência de PDF indisponível.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionAction"
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/customers/{customerId}/evolution": {
+      "get": {
+        "operationId": "getCustomerAnthropometryEvolution",
+        "summary": "Consultar evolução administrativa",
+        "description": "Implementado BACK-13. Admin/Root exige vínculo atual, sem bypass; última versão finalized/published por avaliação lógica, escolhida antes do filtro de período; draft nunca substitui ponto. Um metric obrigatório; from/to inclusivos, page/pageSize (defaults1/20, máximo100 por página). Ordem data/id/versão ascendente, paginação dos pontos antes do agrupamento. Null é preservado, sem interpolação ou zero implícito; total conta pontos inclusive ausências. Métodos diretos/índices padrão agrupados por unidade e versão de método; científicos separam protocolo/versão, método de densidade, conversão, motor, evidência e sexo da equação. seriesKey opaco estável. Não lê fórmulas/catálogo vigente nem recalcula resultados. Queries inválidas/desconhecidas/repetidas:400.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Metric"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evolution"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/customers/{customerId}/comparison": {
+      "post": {
+        "operationId": "compareCustomerAnthropometry",
+        "summary": "Comparar versões consolidadas",
+        "description": "Implementado BACK-13. Consulta POST HTTP200 sem efeitos, sem Idempotency-Key. Admin/Root exige vínculo atual; pode selecionar versões consolidadas históricas próprias do mesmo aluno. Exige 2–10 avaliações lógicas distintas e metric; campos extras/query rejeitados400. Ordena valores por data/id/versão ascendente; reference é a primeira cronológica e differences compara cada subsequente a ela. Métodos incompatíveis permanecem lado a lado com comparable=false, deltas=null e reason. Valores ausentes não viram zero; referência zero mantém absoluta mas relativa=null. Percentual de gordura usa absoluteUnit=percentage-points; relativa é %. Diferenças usam decimais persistidos, sem arredondamento intermediário, arredondando só a saída. Nenhuma mutação/notificação/geração de PDF.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComparisonInput"
+              },
+              "example": {
+                "metric": "bodyFatPercentage",
+                "assessments": [
+                  {
+                    "id": 1,
+                    "version": 1
+                  },
+                  {
+                    "id": 2,
+                    "version": 1
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/me/latest": {
+      "get": {
+        "operationId": "getMyLatestAnthropometry",
+        "summary": "Consultar última avaliação publicada",
+        "description": "Implementado BACK-12. Identidade somente do JWT User verificado. Retorna {assessment:null} sem publicação ou a projeção AssessmentStudent completa (mesmo DTO do detalhe) da publicação visível com maior assessmentDate; desempate por id lógico desc e versão desc. Não usa publishedAt. Não aceita query de identidade/versão ou filtros.",
+        "tags": [
+          "Aluno"
+        ],
+        "x-roles": [
+          "User"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Latest"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/me/assessments": {
+      "get": {
+        "operationId": "listMyAnthropometry",
+        "summary": "Listar histórico publicado",
+        "description": "Implementado BACK-12. Histórico apenas de versões published e isVisibleToStudent=true do aluno identificado no JWT, no máximo uma versão por avaliação lógica. Filtros from/to inclusivos por assessmentDate, page padrão1, pageSize padrão20/máximo100. Ordem assessmentDate desc, id lógico desc, versão desc, antes de paginar. Count e página em REPEATABLE READ, resultados/PDF em lote limitado à página; sem medidas, textos longos ou bytes. Rejeita parâmetros extras, inclusive customerId/status/protocol/version; datas inexistentes/intervalo invertido/repetidos/vazios retornam400.",
+        "tags": [
+          "Aluno"
+        ],
+        "x-roles": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentList"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/me/assessments/{id}": {
+      "get": {
+        "operationId": "getMyAnthropometry",
+        "summary": "Consultar avaliação publicada",
+        "description": "Implementado BACK-12. Detalhe da versão atualmente publicada e visível da avaliação lógica própria. ID ausente, estrangeiro, somente draft/finalized ou publicação substituída sem atual visível:404. Não permite selecionar versão interna por query. Projeção explícita sem revision/reopenReason/isVisibleToStudent/createdAt/updatedAt, sem entidades pessoais completas. Inclui snapshot de medidas, resultados/unidades, protocolo/métodos/referências e os três textos profissionais; não recalcula nem depende do cadastro atual.",
+        "tags": [
+          "Aluno"
+        ],
+        "x-roles": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentDetail"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/me/assessments/{id}/pdf": {
+      "get": {
+        "operationId": "getMyAnthropometryPdf",
+        "summary": "Obter acesso ao PDF publicado",
+        "description": "Implementado BACK-12. Autoriza aluno do JWT e resolve a publicação visível na mesma transação com locks do PDF. Retorna PdfAccess com downloadPath /api/v2/anthropometry/me/assessments/{id}/pdf/file; downloadUrl/expiresAt permanecem null. Não inicia geração ou emite URL pública. Sem query; não revela documentos de terceiros/drafts/finalized/histórico substituído.",
+        "tags": [
+          "Aluno"
+        ],
+        "x-roles": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfAccess"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/me/evolution": {
+      "get": {
+        "operationId": "getMyAnthropometryEvolution",
+        "summary": "Consultar evolução publicada",
+        "description": "Implementado BACK-13. Apenas User do JWT verificado; somente próprias versões published e isVisibleToStudent, uma por avaliação lógica; sem seletor de aluno/versão. Um metric obrigatório; from/to inclusivos, page/pageSize (defaults1/20, máximo100 por página). Ordem data/id/versão ascendente, paginação dos pontos antes do agrupamento. Null é preservado, sem interpolação ou zero implícito; total conta pontos inclusive ausências. Métodos diretos/índices padrão agrupados por unidade e versão de método; científicos separam protocolo/versão, método de densidade, conversão, motor, evidência e sexo da equação. seriesKey opaco estável. Não lê fórmulas/catálogo vigente nem recalcula resultados. Queries inválidas/desconhecidas/repetidas:400.",
+        "tags": [
+          "Aluno"
+        ],
+        "x-roles": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "metric",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Metric"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evolution"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/me/comparison": {
+      "post": {
+        "operationId": "compareMyAnthropometry",
+        "summary": "Comparar avaliações publicadas",
+        "description": "Implementado BACK-13. Consulta POST HTTP200 sem efeitos, sem Idempotency-Key. Apenas User do JWT: todos os pares devem ser publicações próprias visíveis; terceiro/versão oculta/draft/finalized torna toda a operação404. Exige 2–10 avaliações lógicas distintas e metric; campos extras/query rejeitados400. Ordena valores por data/id/versão ascendente; reference é a primeira cronológica e differences compara cada subsequente a ela. Métodos incompatíveis permanecem lado a lado com comparable=false, deltas=null e reason. Valores ausentes não viram zero; referência zero mantém absoluta mas relativa=null. Percentual de gordura usa absoluteUnit=percentage-points; relativa é %. Diferenças usam decimais persistidos, sem arredondamento intermediário, arredondando só a saída. Nenhuma mutação/notificação/geração de PDF.",
+        "tags": [
+          "Aluno"
+        ],
+        "x-roles": [
+          "User"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComparisonInput"
+              },
+              "example": {
+                "metric": "bodyFatPercentage",
+                "assessments": [
+                  {
+                    "id": 1,
+                    "version": 1
+                  },
+                  {
+                    "id": 2,
+                    "version": 1
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/assessments/{id}/versions/{version}/pdf/file": {
+      "get": {
+        "operationId": "downloadAnthropometryPdf",
+        "summary": "Baixar PDF privado por stream autenticado",
+        "description": "Implementado BACK-09. Mesma autorização atual do status. Retorna os bytes originais e imutáveis; Cache-Control: private, no-store. Sem token público, URL assinada ou redirecionamento. Documento não pronto:409 PDF_NOT_READY; arquivo ausente/corrompido:503 PDF_UNAVAILABLE.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root",
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF da versão autorizada",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PDF_NOT_READY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Incompletude na finalização ou impedimento de cálculo/protocolo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PDF_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/me/assessments/{id}/pdf/file": {
+      "get": {
+        "operationId": "downloadMyAnthropometryPdf",
+        "summary": "Baixar o PDF da publicação própria visível",
+        "description": "Implementado BACK-12. Stream autenticado privado; resolve novamente a publicação visível por JWT+id a cada chamada e verifica integridade do arquivo. Não aceita query de versão/aluno. Mudança de publicação pode mudar a versão resolvida; filename inclui a versão efetivamente autorizada. Nunca serve documentos de versões ocultas ou de terceiros.",
+        "tags": [
+          "Aluno"
+        ],
+        "x-roles": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF privado autorizado.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "private, no-store"
+                  ]
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "attachment; filename=\"avaliacao-1-v2.pdf\""
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PDF_NOT_READY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PDF_UNAVAILABLE: conteúdo ausente ou integridade inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ProtocolCode": {
+        "type": "string",
+        "enum": [
+          "jackson-pollock-3",
+          "jackson-pollock-7",
+          "guedes-1985",
+          "petroski-1995"
+        ]
+      },
+      "ProtocolSelection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "jackson-pollock-3",
+              "jackson-pollock-7",
+              "guedes-1985",
+              "petroski-1995"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "PerimetryInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "shoulders": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "chest": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "abdomen": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "waist": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "hip": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "neck": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "wrist": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "rightArmRelaxed": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "leftArmRelaxed": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "rightArmContracted": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "leftArmContracted": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "rightThigh": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "leftThigh": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "rightCalf": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "leftCalf": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          }
+        },
+        "required": []
+      },
+      "Perimetry": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "shoulders": {
+            "type": "number",
+            "nullable": true
+          },
+          "chest": {
+            "type": "number",
+            "nullable": true
+          },
+          "abdomen": {
+            "type": "number",
+            "nullable": true
+          },
+          "waist": {
+            "type": "number",
+            "nullable": true
+          },
+          "hip": {
+            "type": "number",
+            "nullable": true
+          },
+          "neck": {
+            "type": "number",
+            "nullable": true
+          },
+          "wrist": {
+            "type": "number",
+            "nullable": true
+          },
+          "rightArmRelaxed": {
+            "type": "number",
+            "nullable": true
+          },
+          "leftArmRelaxed": {
+            "type": "number",
+            "nullable": true
+          },
+          "rightArmContracted": {
+            "type": "number",
+            "nullable": true
+          },
+          "leftArmContracted": {
+            "type": "number",
+            "nullable": true
+          },
+          "rightThigh": {
+            "type": "number",
+            "nullable": true
+          },
+          "leftThigh": {
+            "type": "number",
+            "nullable": true
+          },
+          "rightCalf": {
+            "type": "number",
+            "nullable": true
+          },
+          "leftCalf": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "shoulders",
+          "chest",
+          "abdomen",
+          "waist",
+          "hip",
+          "neck",
+          "wrist",
+          "rightArmRelaxed",
+          "leftArmRelaxed",
+          "rightArmContracted",
+          "leftArmContracted",
+          "rightThigh",
+          "leftThigh",
+          "rightCalf",
+          "leftCalf"
+        ]
+      },
+      "SkinfoldsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "subscapular": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "triceps": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "biceps": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "chest": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "midaxillary": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "abdominal": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "suprailiac": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "thigh": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "calf": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          }
+        },
+        "required": []
+      },
+      "Skinfolds": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "subscapular": {
+            "type": "number",
+            "nullable": true
+          },
+          "triceps": {
+            "type": "number",
+            "nullable": true
+          },
+          "biceps": {
+            "type": "number",
+            "nullable": true
+          },
+          "chest": {
+            "type": "number",
+            "nullable": true
+          },
+          "midaxillary": {
+            "type": "number",
+            "nullable": true
+          },
+          "abdominal": {
+            "type": "number",
+            "nullable": true
+          },
+          "suprailiac": {
+            "type": "number",
+            "nullable": true
+          },
+          "thigh": {
+            "type": "number",
+            "nullable": true
+          },
+          "calf": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "subscapular",
+          "triceps",
+          "biceps",
+          "chest",
+          "midaxillary",
+          "abdominal",
+          "suprailiac",
+          "thigh",
+          "calf"
+        ]
+      },
+      "CreateAssessment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "customerId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "assessmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "equationSex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              null
+            ],
+            "nullable": true
+          },
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "heightCm": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProtocolSelection"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "perimetry": {
+            "$ref": "#/components/schemas/DraftPerimetryInput"
+          },
+          "skinfolds": {
+            "$ref": "#/components/schemas/DraftSkinfoldsInput"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "interpretation": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "conclusion": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          }
+        },
+        "required": [
+          "customerId",
+          "assessmentDate"
+        ],
+        "example": {
+          "customerId": 101,
+          "assessmentDate": "2026-10-15",
+          "birthDate": "1990-06-10",
+          "equationSex": "male",
+          "weightKg": 80,
+          "heightCm": 180,
+          "perimetry": {
+            "waist": 80,
+            "hip": 100
+          },
+          "skinfolds": {
+            "triceps": 10
+          },
+          "notes": "Exemplo sintético para revisão do contrato."
+        }
+      },
+      "PreviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "customerId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "assessmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "equationSex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              null
+            ],
+            "nullable": true
+          },
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "heightCm": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProtocolSelection"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ],
+            "description": "Código/versão da escolha atual. Na primeira prévia pode ser omitido para comparar. Nas próximas, omissão usa o protocolo da última avaliação consolidada, se ainda aplicável."
+          },
+          "perimetry": {
+            "$ref": "#/components/schemas/PerimetryInput"
+          },
+          "skinfolds": {
+            "$ref": "#/components/schemas/SkinfoldsInput"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "interpretation": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "conclusion": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          }
+        },
+        "required": [
+          "customerId",
+          "assessmentDate"
+        ],
+        "example": {
+          "customerId": 101,
+          "assessmentDate": "2026-10-15",
+          "birthDate": "1990-06-10",
+          "equationSex": "male",
+          "weightKg": 80,
+          "heightCm": 180,
+          "perimetry": {
+            "waist": 80,
+            "hip": 100
+          },
+          "skinfolds": {
+            "triceps": 10
+          },
+          "notes": "Exemplo sintético para revisão do contrato."
+        }
+      },
+      "UpdateDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "assessmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "equationSex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              null
+            ],
+            "nullable": true
+          },
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "heightCm": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProtocolSelection"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "perimetry": {
+            "$ref": "#/components/schemas/DraftPerimetryInput"
+          },
+          "skinfolds": {
+            "$ref": "#/components/schemas/DraftSkinfoldsInput"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "interpretation": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "conclusion": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          }
+        },
+        "required": [
+          "expectedRevision"
+        ],
+        "example": {
+          "expectedRevision": 1,
+          "perimetry": {
+            "waist": 79.5,
+            "neck": null
+          },
+          "conclusion": "Acompanhar as medidas na próxima avaliação."
+        }
+      },
+      "RevisionAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "expectedRevision"
+        ]
+      },
+      "ReopenInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "reason"
+        ]
+      },
+      "AssessmentData": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assessmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "equationSex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              null
+            ],
+            "nullable": true
+          },
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "heightCm": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProtocolSelection"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "perimetry": {
+            "$ref": "#/components/schemas/Perimetry"
+          },
+          "skinfolds": {
+            "$ref": "#/components/schemas/Skinfolds"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "interpretation": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "conclusion": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          }
+        },
+        "required": [
+          "assessmentDate",
+          "birthDate",
+          "equationSex",
+          "weightKg",
+          "heightCm",
+          "protocol",
+          "perimetry",
+          "skinfolds",
+          "notes",
+          "interpretation",
+          "conclusion"
+        ]
+      },
+      "Issue": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "code",
+          "message"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            }
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message",
+          "errors",
+          "requestId"
+        ],
+        "example": {
+          "statusCode": 409,
+          "code": "REVISION_CONFLICT",
+          "message": "A avaliação foi alterada. Atualize a página.",
+          "errors": [],
+          "requestId": "synthetic-request-1"
+        }
+      },
+      "Result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "number",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "kg/m2",
+              "ratio",
+              "mm",
+              "g/cm3",
+              "%",
+              "kg"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "missing-input",
+              "pending-validation",
+              "not-applicable",
+              "invalid"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "methodVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "classification": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "label",
+              "criteriaVersion"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "criteriaVersion": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "status",
+          "reason",
+          "methodVersion",
+          "classification"
+        ]
+      },
+      "Results": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "bmi": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "waistHipRatio": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "waistHeightRatio": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "skinfoldSumMm": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "bodyDensity": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "bodyFatPercentage": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "fatMassKg": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "fatFreeMassKg": {
+            "$ref": "#/components/schemas/Result"
+          }
+        },
+        "required": [
+          "bmi",
+          "waistHipRatio",
+          "waistHeightRatio",
+          "skinfoldSumMm",
+          "bodyDensity",
+          "bodyFatPercentage",
+          "fatMassKg",
+          "fatFreeMassKg"
+        ]
+      },
+      "Preview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "canFinalize": {
+            "type": "boolean"
+          },
+          "ageYears": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "results": {
+            "$ref": "#/components/schemas/Results"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            }
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProtocolSelection"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "selection": {
+            "$ref": "#/components/schemas/ProtocolContinuity"
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProtocolAlternative"
+            },
+            "description": "Comparação transitória antes da escolha. Após protocolo selecionado ou continuidade, lista vazia. Indisponibilidade e campos faltantes são explícitos por protocolo."
+          }
+        },
+        "required": [
+          "canFinalize",
+          "ageYears",
+          "results",
+          "issues",
+          "missingFields",
+          "protocol"
+        ],
+        "example": {
+          "ageYears": 36,
+          "protocol": {
+            "code": "jackson-pollock-3",
+            "version": "pending-v1"
+          },
+          "canFinalize": false,
+          "results": {
+            "bmi": {
+              "value": 24.69,
+              "unit": "kg/m2",
+              "status": "ready",
+              "reason": null,
+              "methodVersion": "bmi-kg-cm-v1",
+              "classification": null
+            },
+            "waistHipRatio": {
+              "value": 0.8,
+              "unit": "ratio",
+              "status": "ready",
+              "reason": null,
+              "methodVersion": "waist-hip-cm-v1",
+              "classification": null
+            },
+            "waistHeightRatio": {
+              "value": 0.444,
+              "unit": "ratio",
+              "status": "ready",
+              "reason": null,
+              "methodVersion": "waist-height-cm-v1",
+              "classification": null
+            },
+            "skinfoldSumMm": {
+              "value": null,
+              "unit": "mm",
+              "status": "pending-validation",
+              "reason": "O protocolo ainda não está liberado.",
+              "methodVersion": null,
+              "classification": null
+            },
+            "bodyDensity": {
+              "value": null,
+              "unit": "g/cm3",
+              "status": "pending-validation",
+              "reason": "O protocolo ainda não está liberado.",
+              "methodVersion": null,
+              "classification": null
+            },
+            "bodyFatPercentage": {
+              "value": null,
+              "unit": "%",
+              "status": "pending-validation",
+              "reason": "O protocolo ainda não está liberado.",
+              "methodVersion": null,
+              "classification": null
+            },
+            "fatMassKg": {
+              "value": null,
+              "unit": "kg",
+              "status": "pending-validation",
+              "reason": "O protocolo ainda não está liberado.",
+              "methodVersion": null,
+              "classification": null
+            },
+            "fatFreeMassKg": {
+              "value": null,
+              "unit": "kg",
+              "status": "pending-validation",
+              "reason": "O protocolo ainda não está liberado.",
+              "methodVersion": null,
+              "classification": null
+            }
+          },
+          "issues": [
+            {
+              "field": "protocol",
+              "code": "PROTOCOL_NOT_VALIDATED",
+              "message": "Aguardando definição da técnica de coleta e aprovação profissional."
+            }
+          ],
+          "missingFields": []
+        }
+      },
+      "Reference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "citation": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "citation",
+          "url"
+        ]
+      },
+      "ProtocolVariant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "equationSex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved"
+            ]
+          },
+          "requiredSkinfolds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "subscapular",
+                "triceps",
+                "biceps",
+                "chest",
+                "midaxillary",
+                "abdominal",
+                "suprailiac",
+                "thigh",
+                "calf"
+              ]
+            },
+            "nullable": true,
+            "description": "Dobras que participam do cálculo da variante aprovada; null enquanto pendente."
+          },
+          "requiresAge": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Termo de idade na equação; requiredInputs pode exigir idade para aplicabilidade mesmo se este campo for false."
+          },
+          "minAgeYears": {
+            "type": "number",
+            "nullable": true
+          },
+          "maxAgeYears": {
+            "type": "number",
+            "nullable": true
+          },
+          "criteria": {
+            "type": "string",
+            "nullable": true
+          },
+          "methodVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "densityConversionVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "Variante com aprovação e metadados completos; ainda depende de validação individual dos dados na API."
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            }
+          },
+          "validationMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiredInputs": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "ageYears",
+                "weightKg",
+                "heightCm"
+              ]
+            }
+          }
+        },
+        "required": [
+          "equationSex",
+          "validationStatus",
+          "requiredSkinfolds",
+          "requiresAge",
+          "minAgeYears",
+          "maxAgeYears",
+          "criteria",
+          "methodVersion",
+          "densityConversionVersion",
+          "usable",
+          "references",
+          "validationMessage",
+          "requiredInputs"
+        ]
+      },
+      "Protocol": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ProtocolCode"
+          },
+          "version": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skinfoldCount": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Versão incluída na listagem padrão, inclusive se pendente; não equivale a aprovação científica."
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProtocolVariant"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "code",
+          "version",
+          "name",
+          "skinfoldCount",
+          "active",
+          "variants"
+        ]
+      },
+      "ProtocolCatalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Protocol"
+            }
+          },
+          "availableSkinfolds": {
+            "type": "array",
+            "minItems": 9,
+            "maxItems": 9,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "label",
+                "unit"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "subscapular",
+                    "triceps",
+                    "biceps",
+                    "chest",
+                    "midaxillary",
+                    "abdominal",
+                    "suprailiac",
+                    "thigh",
+                    "calf"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "mm"
+                  ]
+                }
+              }
+            }
+          },
+          "measurementUnits": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "weightKg",
+              "heightCm",
+              "perimetry",
+              "skinfolds",
+              "ageYears"
+            ],
+            "properties": {
+              "weightKg": {
+                "type": "string",
+                "enum": [
+                  "kg"
+                ]
+              },
+              "heightCm": {
+                "type": "string",
+                "enum": [
+                  "cm"
+                ]
+              },
+              "perimetry": {
+                "type": "string",
+                "enum": [
+                  "cm"
+                ]
+              },
+              "skinfolds": {
+                "type": "string",
+                "enum": [
+                  "mm"
+                ]
+              },
+              "ageYears": {
+                "type": "string",
+                "enum": [
+                  "years"
+                ]
+              }
+            }
+          },
+          "allowsAdditionalSkinfolds": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "requiredForFinalization": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Todas as 15 perimetrias e nove dobras, inclusive braços bilaterais contraídos e relaxados."
+          },
+          "collection": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "side": {
+                "type": "string",
+                "enum": [
+                  "right"
+                ]
+              },
+              "initialReadings": {
+                "type": "integer",
+                "enum": [
+                  2
+                ]
+              },
+              "thirdReadingOnDifference": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "consolidation": {
+                "type": "string",
+                "enum": [
+                  "equal-pair-or-median-of-three"
+                ]
+              },
+              "storage": {
+                "type": "string",
+                "enum": [
+                  "final-value-only"
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "items",
+          "availableSkinfolds",
+          "measurementUnits",
+          "allowsAdditionalSkinfolds"
+        ]
+      },
+      "ScientificSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "protocol": {
+            "$ref": "#/components/schemas/ProtocolSelection"
+          },
+          "equationSex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "methodVersion": {
+            "type": "string"
+          },
+          "densityConversionVersion": {
+            "type": "string"
+          },
+          "calculationEngineVersion": {
+            "type": "string"
+          },
+          "criteriaVersion": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            }
+          },
+          "appliedRules": {
+            "$ref": "#/components/schemas/AppliedProtocolRules"
+          }
+        },
+        "required": [
+          "protocol",
+          "equationSex",
+          "methodVersion",
+          "densityConversionVersion",
+          "calculationEngineVersion",
+          "criteriaVersion",
+          "references",
+          "appliedRules"
+        ]
+      },
+      "Identity": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PdfStatus": {
+        "type": "string",
+        "enum": [
+          "not-requested",
+          "pending",
+          "ready",
+          "failed"
+        ]
+      },
+      "PdfSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PdfStatus"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "templateVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "documentId",
+          "templateVersion",
+          "generatedAt",
+          "errorCode"
+        ]
+      },
+      "PdfAccess": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PdfStatus"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "templateVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "downloadUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "downloadPath": {
+            "type": "string",
+            "nullable": true,
+            "description": "Caminho relativo autenticado para download; não é uma URL pública."
+          }
+        },
+        "required": [
+          "status",
+          "documentId",
+          "templateVersion",
+          "generatedAt",
+          "errorCode",
+          "downloadUrl",
+          "expiresAt",
+          "downloadPath"
+        ]
+      },
+      "AssessmentAdmin": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "finalized",
+              "published"
+            ]
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "evaluator": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AssessmentData"
+          },
+          "ageYears": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "results": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Results"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "scientificSnapshot": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ScientificSnapshot"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "pdf": {
+            "$ref": "#/components/schemas/PdfSummary"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finalizedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "isVisibleToStudent": {
+            "type": "boolean"
+          },
+          "reopenReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "customer",
+          "evaluator",
+          "data",
+          "ageYears",
+          "results",
+          "scientificSnapshot",
+          "pdf",
+          "createdAt",
+          "updatedAt",
+          "finalizedAt",
+          "publishedAt",
+          "revision",
+          "isVisibleToStudent",
+          "reopenReason"
+        ]
+      },
+      "AssessmentStudent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published"
+            ]
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "evaluator": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AssessmentData"
+          },
+          "ageYears": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "results": {
+            "$ref": "#/components/schemas/Results"
+          },
+          "scientificSnapshot": {
+            "$ref": "#/components/schemas/ScientificSnapshot"
+          },
+          "pdf": {
+            "$ref": "#/components/schemas/PdfSummary"
+          },
+          "finalizedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "customer",
+          "evaluator",
+          "data",
+          "ageYears",
+          "results",
+          "scientificSnapshot",
+          "pdf",
+          "finalizedAt",
+          "publishedAt"
+        ]
+      },
+      "AssessmentSummaryAdmin": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assessmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "finalized",
+              "published"
+            ]
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProtocolSelection"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "results": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Results"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "pdf": {
+            "$ref": "#/components/schemas/PdfSummary"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "isVisibleToStudent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "assessmentDate",
+          "status",
+          "customer",
+          "protocol",
+          "results",
+          "pdf",
+          "revision",
+          "isVisibleToStudent"
+        ]
+      },
+      "AssessmentSummaryStudent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assessmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published"
+            ]
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Identity"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProtocolSelection"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "results": {
+            "$ref": "#/components/schemas/Results"
+          },
+          "pdf": {
+            "$ref": "#/components/schemas/PdfSummary"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "assessmentDate",
+          "status",
+          "customer",
+          "protocol",
+          "results",
+          "pdf"
+        ]
+      },
+      "AdminDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assessment": {
+            "$ref": "#/components/schemas/AssessmentAdmin"
+          }
+        },
+        "required": [
+          "assessment"
+        ]
+      },
+      "AdminList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentSummaryAdmin"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ]
+      },
+      "StudentDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assessment": {
+            "$ref": "#/components/schemas/AssessmentStudent"
+          }
+        },
+        "required": [
+          "assessment"
+        ]
+      },
+      "StudentList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentSummaryStudent"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ]
+      },
+      "Latest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assessment": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AssessmentStudent"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "assessment"
+        ]
+      },
+      "Pagination": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "total",
+          "totalPages"
+        ]
+      },
+      "Metric": {
+        "type": "string",
+        "enum": [
+          "weightKg",
+          "heightCm",
+          "bmi",
+          "waistHipRatio",
+          "waistHeightRatio",
+          "skinfoldSumMm",
+          "bodyDensity",
+          "bodyFatPercentage",
+          "fatMassKg",
+          "fatFreeMassKg",
+          "perimetry.shoulders",
+          "perimetry.chest",
+          "perimetry.abdomen",
+          "perimetry.waist",
+          "perimetry.hip",
+          "perimetry.neck",
+          "perimetry.wrist",
+          "perimetry.rightArmRelaxed",
+          "perimetry.leftArmRelaxed",
+          "perimetry.rightArmContracted",
+          "perimetry.leftArmContracted",
+          "perimetry.rightThigh",
+          "perimetry.leftThigh",
+          "perimetry.rightCalf",
+          "perimetry.leftCalf",
+          "skinfolds.subscapular",
+          "skinfolds.triceps",
+          "skinfolds.biceps",
+          "skinfolds.chest",
+          "skinfolds.midaxillary",
+          "skinfolds.abdominal",
+          "skinfolds.suprailiac",
+          "skinfolds.thigh",
+          "skinfolds.calf"
+        ]
+      },
+      "VersionRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ]
+      },
+      "ComparisonInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionRef"
+            },
+            "minItems": 2,
+            "maxItems": 10,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "metric",
+          "assessments"
+        ],
+        "description": "2–10 pares válidos; ids lógicos devem ser distintos, inclusive quando version difere. Dados consultados são sempre os salvos; não aceita resultados enviados pelo cliente."
+      },
+      "EvolutionPoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assessmentId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assessmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "type": "number",
+            "nullable": true
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProtocolSelection"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "methodVersion": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "assessmentId",
+          "version",
+          "assessmentDate",
+          "value",
+          "protocol",
+          "methodVersion"
+        ]
+      },
+      "EvolutionSeries": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "seriesKey": {
+            "type": "string",
+            "description": "Hash opaco de indicador/unidade e metadados de compatibilidade. Não equivale apenas ao protocolo: considera motor/conversão/densidade/evidência/sexo nos derivados. Metadados ausentes isolam o ponto, sem ligar métodos desconhecidos."
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProtocolSelection"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "methodVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "densityConversionVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "calculationEngineVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvolutionPoint"
+            }
+          }
+        },
+        "required": [
+          "seriesKey",
+          "protocol",
+          "methodVersion",
+          "densityConversionVersion",
+          "calculationEngineVersion",
+          "points"
+        ]
+      },
+      "Evolution": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvolutionSeries"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "series",
+          "pagination"
+        ],
+        "description": "Total/pageSize contam pontos antes do agrupamento. Séries contêm somente pontos da página atual; seriesKey é estável entre páginas para a mesma metodologia."
+      },
+      "ComparisonDifference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "assessmentId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "comparable": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "null quando sem restrição; MISSING_VALUE, INCOMPATIBLE_METHODS, METHOD_METADATA_UNAVAILABLE, ZERO_REFERENCE ou NUMERIC_OVERFLOW. ZERO_REFERENCE mantém comparable=true para a diferença absoluta, mas relativa é null."
+          },
+          "absolute": {
+            "type": "number",
+            "nullable": true,
+            "description": "Atual menos referência, calculado sobre decimais salvos; null para ausência ou incompatibilidade. Exibição com 2 casas, razões3, densidade5."
+          },
+          "absoluteUnit": {
+            "type": "string",
+            "description": "percentage-points para bodyFatPercentage; unidade do indicador para os demais."
+          },
+          "relativePercentage": {
+            "type": "number",
+            "nullable": true,
+            "description": "(atual-referência)/referência*100, com 2 casas; null para base zero, ausência ou incompatibilidade."
+          }
+        },
+        "required": [
+          "assessmentId",
+          "version",
+          "comparable",
+          "reason",
+          "absolute",
+          "absoluteUnit",
+          "relativePercentage"
+        ]
+      },
+      "Comparison": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/VersionRef"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvolutionPoint"
+            },
+            "minItems": 2,
+            "maxItems": 10
+          },
+          "differences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonDifference"
+            }
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "reference",
+          "values",
+          "differences"
+        ]
+      },
+      "AppliedProtocolRules": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requiredSkinfolds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "subscapular",
+                "triceps",
+                "biceps",
+                "chest",
+                "midaxillary",
+                "abdominal",
+                "suprailiac",
+                "thigh",
+                "calf"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "requiresAge": {
+            "type": "boolean"
+          },
+          "minAgeYears": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxAgeYears": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "requiredInputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ageYears",
+                "weightKg",
+                "heightCm"
+              ]
+            }
+          },
+          "criteria": {
+            "type": "string"
+          },
+          "methodVersion": {
+            "type": "string"
+          },
+          "densityConversionVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "requiredSkinfolds",
+          "requiresAge",
+          "minAgeYears",
+          "maxAgeYears",
+          "requiredInputs",
+          "criteria",
+          "methodVersion",
+          "densityConversionVersion"
+        ]
+      },
+      "DraftPerimetryInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "shoulders": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "chest": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "abdomen": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "waist": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "hip": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "neck": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "wrist": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "rightArmRelaxed": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "leftArmRelaxed": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "rightArmContracted": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "leftArmContracted": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "rightThigh": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "leftThigh": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "rightCalf": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "leftCalf": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          }
+        },
+        "required": []
+      },
+      "DraftSkinfoldsInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "subscapular": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "triceps": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "biceps": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "chest": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "midaxillary": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "abdominal": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "suprailiac": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "thigh": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          },
+          "calf": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "nullable": true,
+            "maximum": 9999999999.99
+          }
+        },
+        "required": []
+      },
+      "UnexpectedError": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "enum": [
+              500
+            ]
+          },
+          "message": {
+            "type": "string",
+            "enum": [
+              "Internal server error"
+            ]
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ]
+      },
+      "AnthropometryNotificationMetadata": {
+        "type": "object",
+        "description": "Metadata do produtor BACK-15; integra as notificações V2 existentes fora do prefixo anthropometry. Sem dados clínicos/deeplink.",
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "assessment-published"
+            ]
+          },
+          "assessmentId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "assessmentVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "publicationEventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "notification"
+            ]
+          },
+          "actionLabel": {
+            "type": "string",
+            "enum": [
+              "Marcar como lida"
+            ]
+          },
+          "actionKind": {
+            "type": "string",
+            "enum": [
+              "mark-as-read"
+            ]
+          },
+          "openingContract": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending-app-support"
+                ]
+              },
+              "resourcePath": {
+                "type": "string",
+                "description": "Endpoint autenticado existente, não uma rota do app."
+              }
+            },
+            "required": [
+              "status",
+              "resourcePath"
+            ]
+          }
+        },
+        "required": [
+          "event",
+          "assessmentId",
+          "assessmentVersion",
+          "publicationEventId",
+          "referenceDate",
+          "icon",
+          "actionLabel",
+          "actionKind",
+          "openingContract"
+        ]
+      },
+      "ProtocolSelectionRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "jackson-pollock-3",
+              "jackson-pollock-7",
+              "guedes-1985",
+              "petroski-1995"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "ProtocolAlternative": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "protocol",
+          "canFinalize",
+          "results",
+          "issues",
+          "missingFields"
+        ],
+        "properties": {
+          "protocol": {
+            "$ref": "#/components/schemas/ProtocolSelectionRef"
+          },
+          "canFinalize": {
+            "type": "boolean"
+          },
+          "results": {
+            "$ref": "#/components/schemas/Results"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            }
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProtocolContinuity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "preferredProtocol",
+          "selectionRequired",
+          "reason"
+        ],
+        "properties": {
+          "preferredProtocol": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProtocolSelectionRef"
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "selectionRequired": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "first-assessment",
+              "missing-demographics",
+              "continue-selected-protocol",
+              "previous-protocol-not-applicable"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

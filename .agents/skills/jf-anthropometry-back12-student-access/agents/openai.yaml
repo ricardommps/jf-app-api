@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-12 - Consultas do aluno"
+  short_description: "Entregar resumo, histórico e PDF ao próprio aluno"
+  default_prompt: "Use $jf-anthropometry-back12-student-access para executar a BACK-12 de consultas do aluno do backend antropométrico da Foltz, dentro do escopo solicitado."

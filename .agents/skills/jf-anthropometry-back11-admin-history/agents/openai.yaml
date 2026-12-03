@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-11 - Histórico administrativo"
+  short_description: "Consultar avaliações dos alunos no painel"
+  default_prompt: "Use $jf-anthropometry-back11-admin-history para executar a BACK-11 de histórico administrativo do backend antropométrico da Foltz, dentro do escopo solicitado."

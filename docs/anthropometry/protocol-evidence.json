@@ -1,0 +1,505 @@
+{
+  "documentVersion": "1.0.0",
+  "researchedAt": "2026-11-02",
+  "researchOnly": true,
+  "warning": "Dossiê de evidências; não carregar como catálogo aprovado nem usar para liberar motor clínico.",
+  "approvalStatus": "pending",
+  "references": [
+    {
+      "id": "JP1978",
+      "citation": "Jackson AS, Pollock ML. British Journal of Nutrition. 1978;40(3):497–504. DOI:10.1079/BJN19780152.",
+      "url": "https://www.cambridge.org/core/journals/british-journal-of-nutrition/article/generalized-equations-for-predicting-body-density-of-men/EAB21B1CF3A8360E5F5D43FDB8D4DD17",
+      "locator": "Tabela4, equações1 e5, p.501; métodos pp.498–499.",
+      "access": "Texto original consultado no editor; PDF bloqueou download local com HTTP429."
+    },
+    {
+      "id": "JPW1980",
+      "citation": "Jackson AS, Pollock ML, Ward A. Medicine and Science in Sports and Exercise. 1980;12(3):175–181. PMID:7402053.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/7402053/",
+      "locator": "Resumo original; tabelas completas não acessíveis pela editora nesta consulta.",
+      "access": "Resumo original consultado; não usado isoladamente para confirmar coeficientes."
+    },
+    {
+      "id": "G1985",
+      "citation": "Guedes DP. Kinesis. 1985;1(2). DOI:10.5902/231654648617.",
+      "url": "https://periodicos.ufsm.br/kinesis/article/view/8617",
+      "locator": "Métodos, amostra e medidas no artigo original.",
+      "access": "PDF escaneado consultado; este artigo não foi tomado como confirmação da tabela de desenvolvimento das equações."
+    },
+    {
+      "id": "PPN1995",
+      "citation": "Petroski EL, Pires Neto CS. Revista Brasileira de Atividade Física & Saúde. 1995;1(2):65–73. DOI:10.12820/rbafs.v.1n2p65-73.",
+      "url": "https://rbafs.org.br/RBAFS/article/view/470",
+      "locator": "Tabela2, p.69, e legenda de medidas na Tabela1, p.68.",
+      "access": "Estudo original de validação; reprodução de equações de outros autores. PDF inspecionado visualmente; divergência JP7 feminino registrada."
+    },
+    {
+      "id": "P1995",
+      "citation": "Petroski EL. Desenvolvimento e validação de equações generalizadas para a estimativa da densidade corporal em adultos. Tese, UFSM, 1995.",
+      "url": "https://pt.scribd.com/document/8955761/Tese-Edio-Petroski",
+      "locator": "Tabela4 p.68 (F9/F11); Tabela9 p.81 (M7); anexosV/VI e IX, pp.112–116.",
+      "access": "Conteúdo da tese original em transcrição pública de cópia de terceiro. Não usar descrição gerada por IA da plataforma. Falta conferir fac-símile das tabelas da tese em cópia institucional/profissional."
+    },
+    {
+      "id": "P1995-INDEX",
+      "citation": "Registro bibliográfico e resumo da tese de Petroski, CEV.",
+      "url": "https://cev.org.br/biblioteca/desenvolvimento-validacao-equacoes-generalizadas-para-estimativa-densidade-corporal-adultos/",
+      "locator": "Resumo identifica M7 e F9.",
+      "access": "Registro/resumo; não fonte dos coeficientes. Link do acervo NUTESES indisponível (502)."
+    },
+    {
+      "id": "SIRI1961",
+      "citation": "Siri WE. Body composition from fluid spaces and density: analysis of methods. In: Techniques for Measuring Body Composition. 1961:223–244; reprodução Nutrition. 1993;9(5). PMID:8286893.",
+      "url": "https://rminucleardocs.icaad.ngo/api/files/1610604223371e9ln0x9csni.pdf",
+      "locator": "Página original230, equação10; página5 do PDF de reprodução.",
+      "access": "Fac-símile da reprodução do original inspecionado visualmente. Não confundir com relatório preliminar1956."
+    },
+    {
+      "id": "WHO-STEPS",
+      "citation": "World Health Organization. STEPS Manual, Part3 Section5: Physical Measurements.",
+      "url": "https://www.who.int/docs/default-source/ncds/ncd-surveillance/steps/part3-section5.pdf",
+      "locator": "Procedimentos de cintura e quadril.",
+      "access": "Documento oficial para proposta de padronização; adoção pela Foltz pendente."
+    },
+    {
+      "id": "JCASE2014",
+      "citation": "Comparison of anthropometric-based equations for estimation of body fat percentage in a normal-weight and overweight female cohort: validation via air-displacement plethysmography. Public Health Nutrition. Publicação online:16/04/2014.",
+      "url": "https://www.cambridge.org/core/journals/public-health-nutrition/article/comparison-of-anthropometricbased-equations-for-estimation-of-body-fat-percentage-in-a-normalweight-and-overweight-female-cohort-validation-via-airdisplacement-plethysmography/42879FBA84CCD8DDFC532ED26D344C37",
+      "locator": "Tabela1: JPW3 e JPW7.",
+      "access": "Estudo primário de validação, consultado como conferência das equações reproduzidas; não substitui a tabela original1980."
+    }
+  ],
+  "candidates": [
+    {
+      "candidateId": "jp3-m-1978-eq5",
+      "protocolCode": "jackson-pollock-3",
+      "equationSex": "male",
+      "candidateVersion": "jp3-m-1978-eq5-research-v1",
+      "validationStatus": "pending",
+      "usable": false,
+      "professionalApproval": null,
+      "evidenceStatus": "documented-not-approved",
+      "alternative": false,
+      "requiredSkinfoldsCandidate": [
+        "chest",
+        "abdominal",
+        "thigh"
+      ],
+      "requiredExtraInputsCandidate": [
+        "ageYears"
+      ],
+      "observedAgeRangeCandidate": {
+        "min": 18,
+        "max": 61,
+        "unit": "years",
+        "approved": false
+      },
+      "requiresAgeInEquation": true,
+      "model": {
+        "kind": "quadratic",
+        "coefficients": {
+          "constant": "1.1093800",
+          "sum": "-0.0008267",
+          "sumSquared": "0.0000016",
+          "age": "-0.0002574"
+        },
+        "densityUnit": "g/cm3",
+        "sumUnit": "mm"
+      },
+      "sourceIds": [
+        "JP1978"
+      ],
+      "sourceLocator": "Tabela4, equação5, p.501.",
+      "pending": [
+        "Confirmar técnica de coleta, aplicabilidade e aprovação profissional."
+      ]
+    },
+    {
+      "candidateId": "jp3-f-1980",
+      "protocolCode": "jackson-pollock-3",
+      "equationSex": "female",
+      "candidateVersion": "jp3-f-1980-research-v1",
+      "validationStatus": "pending",
+      "usable": false,
+      "professionalApproval": null,
+      "evidenceStatus": "documented-not-approved",
+      "alternative": false,
+      "requiredSkinfoldsCandidate": [
+        "triceps",
+        "suprailiac",
+        "thigh"
+      ],
+      "requiredExtraInputsCandidate": [
+        "ageYears"
+      ],
+      "observedAgeRangeCandidate": {
+        "min": 18,
+        "max": 55,
+        "unit": "years",
+        "approved": false
+      },
+      "requiresAgeInEquation": true,
+      "model": {
+        "kind": "quadratic",
+        "coefficients": {
+          "constant": "1.0994921",
+          "sum": "-0.0009929",
+          "sumSquared": "0.0000023",
+          "age": "-0.0001392"
+        },
+        "densityUnit": "g/cm3",
+        "sumUnit": "mm"
+      },
+      "sourceIds": [
+        "JPW1980",
+        "PPN1995",
+        "JCASE2014"
+      ],
+      "sourceLocator": "Tabela2, equação5, p.69 da validação1995.",
+      "pending": [
+        "Conferir tabela original1980; técnica e aprovação profissional.",
+        "Estudo original pede cautela com mulheres acima de40; não inferir proibição automática."
+      ]
+    },
+    {
+      "candidateId": "jp7-m-1978-eq1",
+      "protocolCode": "jackson-pollock-7",
+      "equationSex": "male",
+      "candidateVersion": "jp7-m-1978-eq1-research-v1",
+      "validationStatus": "pending",
+      "usable": false,
+      "professionalApproval": null,
+      "evidenceStatus": "documented-not-approved",
+      "alternative": false,
+      "requiredSkinfoldsCandidate": [
+        "chest",
+        "midaxillary",
+        "triceps",
+        "subscapular",
+        "abdominal",
+        "suprailiac",
+        "thigh"
+      ],
+      "requiredExtraInputsCandidate": [
+        "ageYears"
+      ],
+      "observedAgeRangeCandidate": {
+        "min": 18,
+        "max": 61,
+        "unit": "years",
+        "approved": false
+      },
+      "requiresAgeInEquation": true,
+      "model": {
+        "kind": "quadratic",
+        "coefficients": {
+          "constant": "1.11200000",
+          "sum": "-0.00043499",
+          "sumSquared": "0.00000055",
+          "age": "-0.00028826"
+        },
+        "densityUnit": "g/cm3",
+        "sumUnit": "mm"
+      },
+      "sourceIds": [
+        "JP1978"
+      ],
+      "sourceLocator": "Tabela4, equação1, p.501.",
+      "pending": [
+        "Confirmar técnica de coleta, aplicabilidade e aprovação profissional."
+      ]
+    },
+    {
+      "candidateId": "jp7-f-1980",
+      "protocolCode": "jackson-pollock-7",
+      "equationSex": "female",
+      "candidateVersion": "jp7-f-1980-research-v1",
+      "validationStatus": "pending",
+      "usable": false,
+      "professionalApproval": null,
+      "evidenceStatus": "documented-not-approved",
+      "alternative": false,
+      "requiredSkinfoldsCandidate": [
+        "chest",
+        "midaxillary",
+        "triceps",
+        "subscapular",
+        "abdominal",
+        "suprailiac",
+        "thigh"
+      ],
+      "requiredExtraInputsCandidate": [
+        "ageYears"
+      ],
+      "observedAgeRangeCandidate": {
+        "min": 18,
+        "max": 55,
+        "unit": "years",
+        "approved": false
+      },
+      "requiresAgeInEquation": true,
+      "model": {
+        "kind": "quadratic",
+        "coefficients": {
+          "constant": "1.0970",
+          "sum": "-0.00046971",
+          "sumSquared": "0.00000056",
+          "age": "-0.00012828"
+        },
+        "densityUnit": "g/cm3",
+        "sumUnit": "mm"
+      },
+      "sourceIds": [
+        "JPW1980",
+        "PPN1995",
+        "P1995",
+        "JCASE2014"
+      ],
+      "sourceLocator": "AnexoIX p.116 da tese; divergência na Tabela2 p.69 da validação1995.",
+      "pending": [
+        "Conferir original1980 antes de escolher coeficiente: reprodução1995 usa0.0004671, enquanto anexoIX e conferência2014 usam0.00046971.",
+        "Técnica de coleta e aprovação profissional; cautela original acima de40."
+      ]
+    },
+    {
+      "candidateId": "guedes3-m-1985",
+      "protocolCode": "guedes-1985",
+      "equationSex": "male",
+      "candidateVersion": "guedes3-m-1985-research-v1",
+      "validationStatus": "pending",
+      "usable": false,
+      "professionalApproval": null,
+      "evidenceStatus": "documented-not-approved",
+      "alternative": false,
+      "requiredSkinfoldsCandidate": [
+        "triceps",
+        "suprailiac",
+        "abdominal"
+      ],
+      "requiredExtraInputsCandidate": [],
+      "observedAgeRangeCandidate": {
+        "min": 17,
+        "max": 27,
+        "unit": "years",
+        "approved": false
+      },
+      "requiresAgeInEquation": false,
+      "model": {
+        "kind": "log10",
+        "coefficients": {
+          "constant": "1.17136",
+          "log10Sum": "-0.06706"
+        },
+        "densityUnit": "g/cm3",
+        "sumUnit": "mm"
+      },
+      "sourceIds": [
+        "G1985",
+        "P1995"
+      ],
+      "sourceLocator": "AnexoV p.112 da tese de Petroski.",
+      "pending": [
+        "Obter tabela original de desenvolvimento de Guedes1985 e conferir fac-símile; coeficientes aqui são reprodução.",
+        "Confirmar população, técnica e aprovação; idade limita aplicação mesmo sem termo de idade."
+      ]
+    },
+    {
+      "candidateId": "guedes3-f-1985",
+      "protocolCode": "guedes-1985",
+      "equationSex": "female",
+      "candidateVersion": "guedes3-f-1985-research-v1",
+      "validationStatus": "pending",
+      "usable": false,
+      "professionalApproval": null,
+      "evidenceStatus": "documented-not-approved",
+      "alternative": false,
+      "requiredSkinfoldsCandidate": [
+        "subscapular",
+        "suprailiac",
+        "thigh"
+      ],
+      "requiredExtraInputsCandidate": [],
+      "observedAgeRangeCandidate": {
+        "min": 17,
+        "max": 29,
+        "unit": "years",
+        "approved": false
+      },
+      "requiresAgeInEquation": false,
+      "model": {
+        "kind": "log10",
+        "coefficients": {
+          "constant": "1.16650",
+          "log10Sum": "-0.07063"
+        },
+        "densityUnit": "g/cm3",
+        "sumUnit": "mm"
+      },
+      "sourceIds": [
+        "G1985",
+        "P1995",
+        "PPN1995"
+      ],
+      "sourceLocator": "AnexoVI p.113 da tese; Tabela2 equação18 p.69 da validação1995.",
+      "pending": [
+        "Faixa feminina diverge: resumo original17–27, anexoVI17–29, tabela da validação18–29. Não configurar faixa liberada até resolução.",
+        "Obter tabela original de desenvolvimento, técnica e aprovação profissional."
+      ]
+    },
+    {
+      "candidateId": "petroski4-m-1995-m7",
+      "protocolCode": "petroski-1995",
+      "equationSex": "male",
+      "candidateVersion": "petroski4-m-1995-m7-research-v1",
+      "validationStatus": "pending",
+      "usable": false,
+      "professionalApproval": null,
+      "evidenceStatus": "documented-not-approved",
+      "alternative": false,
+      "requiredSkinfoldsCandidate": [
+        "subscapular",
+        "triceps",
+        "suprailiac",
+        "calf"
+      ],
+      "requiredExtraInputsCandidate": [
+        "ageYears"
+      ],
+      "observedAgeRangeCandidate": {
+        "min": 18,
+        "max": 66,
+        "unit": "years",
+        "approved": false
+      },
+      "requiresAgeInEquation": true,
+      "model": {
+        "kind": "quadratic",
+        "coefficients": {
+          "constant": "1.10726863",
+          "sum": "-0.00081201",
+          "sumSquared": "0.00000212",
+          "age": "-0.00041761"
+        },
+        "densityUnit": "g/cm3",
+        "sumUnit": "mm"
+      },
+      "sourceIds": [
+        "P1995",
+        "P1995-INDEX"
+      ],
+      "sourceLocator": "Tabela9 p.81, M7.",
+      "pending": [
+        "Conferir fac-símile da tese e faixa: tabela9 indica18–66, materiais de ensino frequentemente18–61.",
+        "Calf deve representar panturrilha medial; técnica e aprovação pendentes."
+      ]
+    },
+    {
+      "candidateId": "petroski4-f-1995-f9",
+      "protocolCode": "petroski-1995",
+      "equationSex": "female",
+      "candidateVersion": "petroski4-f-1995-f9-research-v1",
+      "validationStatus": "pending",
+      "usable": false,
+      "professionalApproval": null,
+      "evidenceStatus": "documented-not-approved",
+      "alternative": false,
+      "requiredSkinfoldsCandidate": [
+        "subscapular",
+        "triceps",
+        "suprailiac",
+        "calf"
+      ],
+      "requiredExtraInputsCandidate": [
+        "ageYears",
+        "weightKg",
+        "heightCm"
+      ],
+      "observedAgeRangeCandidate": {
+        "min": 18,
+        "max": 51,
+        "unit": "years",
+        "approved": false
+      },
+      "requiresAgeInEquation": true,
+      "model": {
+        "kind": "quadratic",
+        "coefficients": {
+          "constant": "1.02902361",
+          "sum": "-0.00067159",
+          "sumSquared": "0.00000242",
+          "age": "-0.00026073",
+          "weight": "-0.00056009",
+          "height": "0.00054649"
+        },
+        "densityUnit": "g/cm3",
+        "sumUnit": "mm"
+      },
+      "sourceIds": [
+        "P1995",
+        "P1995-INDEX"
+      ],
+      "sourceLocator": "Tabela4 p.68, F9.",
+      "pending": [
+        "Escolher expressamente F9 ou outra variante feminina; não intercambiar com F11.",
+        "Conferir fac-símile, coleta medial de panturrilha e aprovação profissional."
+      ]
+    },
+    {
+      "candidateId": "petroski4-f-1995-f11",
+      "protocolCode": "petroski-1995",
+      "equationSex": "female",
+      "candidateVersion": "petroski4-f-1995-f11-research-v1",
+      "validationStatus": "pending",
+      "usable": false,
+      "professionalApproval": null,
+      "evidenceStatus": "documented-not-approved",
+      "alternative": true,
+      "requiredSkinfoldsCandidate": [
+        "midaxillary",
+        "suprailiac",
+        "thigh",
+        "calf"
+      ],
+      "requiredExtraInputsCandidate": [
+        "ageYears"
+      ],
+      "observedAgeRangeCandidate": {
+        "min": 18,
+        "max": 51,
+        "unit": "years",
+        "approved": false
+      },
+      "requiresAgeInEquation": true,
+      "model": {
+        "kind": "log10",
+        "coefficients": {
+          "constant": "1.19547130",
+          "log10Sum": "-0.07513507",
+          "age": "-0.00041072"
+        },
+        "densityUnit": "g/cm3",
+        "sumUnit": "mm"
+      },
+      "sourceIds": [
+        "P1995"
+      ],
+      "sourceLocator": "Tabela4 p.68, F11; conjuntoY4 na legenda.",
+      "pending": [
+        "Alternativa para decisão profissional; não é a mesma fórmula nem o mesmo conjunto de dobras de F9.",
+        "Conferir fac-símile, técnica e aprovação."
+      ]
+    }
+  ],
+  "densityConversionCandidate": {
+    "candidateId": "siri-1961-eq10",
+    "formula": "bodyFatPercentage = 495 / bodyDensity - 450",
+    "densityUnit": "g/cm3",
+    "outputUnit": "%",
+    "sourceIds": [
+      "SIRI1961"
+    ],
+    "sourceLocator": "Equação10, p.230 do original na reprodução1993.",
+    "validationStatus": "pending",
+    "professionalApproval": null
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foltz BACK-14 - Documentação e integração"
+  short_description: "Validar o fluxo completo e documentar a API"
+  default_prompt: "Use $jf-anthropometry-back14-integration para executar a BACK-14 de documentação e integração do backend antropométrico da Foltz, dentro do escopo solicitado."
