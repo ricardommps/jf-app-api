@@ -57,6 +57,40 @@ describe.each([false, true])(
       }
     });
 
+    it('binds the standalone server to the deployment port on all interfaces', async () => {
+      const previousPort = process.env.PORT;
+      process.env.PORT = '18081';
+      let ready: () => void;
+      const started = new Promise<void>((done) => {
+        ready = done;
+      });
+      const listen = jest.fn().mockImplementation(async () => {
+        ready();
+      });
+      const app = {
+        getHttpAdapter: () => ({ get: jest.fn() }),
+        enableCors: jest.fn(),
+        use: jest.fn(),
+        setGlobalPrefix: jest.fn(),
+        useGlobalPipes: jest.fn(),
+        listen,
+      };
+      const load = compiledRuntime(interop, {
+        '@nestjs/core': {
+          NestFactory: { create: jest.fn().mockResolvedValue(app) },
+        },
+        [resolve(root, 'src/app.module.ts')]: { AppModule: class {} },
+      });
+      try {
+        load(resolve(root, 'src/main.ts'));
+        await started;
+        expect(listen).toHaveBeenCalledWith(18081, '0.0.0.0');
+      } finally {
+        if (previousPort === undefined) delete process.env.PORT;
+        else process.env.PORT = previousPort;
+      }
+    });
+
     it('generates a branded PDF with real PDFKit under the deployment compiler options', async () => {
       const input = JSON.parse(
         readFileSync(

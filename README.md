@@ -36,7 +36,7 @@ $ npm install
 
 ```bash
 # development
-$ npm run start
+$ npm run start:local
 
 # watch mode
 $ npm run start:dev
@@ -45,12 +45,26 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
-Local commands (`npm start`, `npm run start:dev`, and `npm run start:debug`)
-set `DISABLE_PUSH_NOTIFICATIONS=true` and skip push delivery to devices without
-changing `NODE_ENV` or the database configuration. Push delivery is also skipped
-with `NODE_ENV=development`, `NODE_ENV=local`, `NODE_ENV=test`, or when `ENV_FILE_PATH`
-points to `.env.development.local`. Notifications stored by the API are still
-created normally. Production startup remains `npm run start:prod`.
+Local compilation commands (`npm run start:local`, `npm run start:dev`, and
+`npm run start:debug`) set `DISABLE_PUSH_NOTIFICATIONS=true`. `npm start` runs
+`dist/src/main.js` after a build and preserves this safeguard outside production
+and Render. Explicit `DISABLE_PUSH_NOTIFICATIONS=true` is also respected in
+production. Stored notifications are still created normally.
+
+## Render deployment
+
+- Build command: `npm ci && npm run build`
+- Start command: `npm start` (or `npm run start:prod`)
+
+The start command runs compiled JavaScript and does not invoke the Nest CLI or
+TypeScript compiler. Compiling again during startup can exhaust the runtime heap
+before the HTTP port opens. The server binds to `0.0.0.0` using `PORT` supplied by
+Render, with port 3000 as the local fallback.
+
+Render sets `NODE_ENV=production` at runtime and `RENDER=true`, so the local-only
+push safeguard is not forced on in the deployed service. See the official
+[Render environment variables](https://render.com/docs/environment-variables)
+and [port binding documentation](https://render.com/docs/web-services#port-binding).
 
 ## Run tests
 

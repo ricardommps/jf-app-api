@@ -8,7 +8,8 @@
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "start": "DISABLE_PUSH_NOTIFICATIONS=true nest start",
+    "start": "node scripts/start.cjs",
+    "start:local": "DISABLE_PUSH_NOTIFICATIONS=true nest start",
     "start:dev": "DISABLE_PUSH_NOTIFICATIONS=true ENV_FILE_PATH=.env.development.local nest start --watch",
     "start:debug": "DISABLE_PUSH_NOTIFICATIONS=true nest start --debug --watch",
     "start:prod": "node dist/src/main.js",
