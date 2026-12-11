@@ -329,6 +329,8 @@ describeDatabase('Administrative anthropometry history with PostgreSQL', () => {
           'version',
           'revision',
           'assessmentDate',
+          'createdAt',
+          'updatedAt',
           'status',
           'isVisibleToStudent',
           'customer',
@@ -342,7 +344,13 @@ describeDatabase('Administrative anthropometry history with PostgreSQL', () => {
     expect(text).not.toMatch(
       /storageKey|storageProvider|claim_token|sha256|scientificSnapshot|interpretation|conclusion|perimetry|skinfolds/,
     );
+    for (const item of list.items) {
+      expect(new Date(item.createdAt).toISOString()).toBe(item.createdAt);
+      expect(new Date(item.updatedAt).toISOString()).toBe(item.updatedAt);
+    }
     const source = (await detail(a.id).expect(200)).body.assessment;
+    expect(published.createdAt).toBe(source.createdAt);
+    expect(published.updatedAt).toBe(source.updatedAt);
     expect(source.data).toMatchObject({
       perimetry: {
         shoulders: 110,
@@ -375,7 +383,7 @@ describeDatabase('Administrative anthropometry history with PostgreSQL', () => {
       reopenReason: 'Correção solicitada',
     });
   });
-  it('orders by assessment date, then logical id, then version, before applying pagination', async () => {
+  it('orders by assessment date newest first before pagination, regardless of creation date', async () => {
     const a = (
       await create({ ...input(), assessmentDate: '2026-10-15' }).expect(201)
     ).body.assessment;

@@ -204,6 +204,37 @@ describe('PDF consolidated source validation', () => {
       text.mockRestore();
     }
   });
+  it('prints risk wording in new PDFs while preserving historical wording and frozen results', async () => {
+    const source = await read(fixture());
+    source.results.find((r) => r.key === 'waistHipRatio').classification = {
+      code: 'moderate',
+      label: 'Moderado',
+    };
+    source.results.find((r) => r.key === 'waistHeightRatio').classification = {
+      code: 'lower-risk',
+      label: 'Menor risco',
+    };
+    const original = JSON.stringify(source);
+    const text = jest.spyOn(PDFDocument.prototype, 'text');
+    try {
+      const renderer = new AnthropometryPdfRenderer();
+      await renderer.render(source, PDF_TEMPLATE_VERSION);
+      expect(
+        text.mock.calls.some(([value]) => value === 'Risco moderado'),
+      ).toBe(true);
+      expect(text.mock.calls.some(([value]) => value === 'Baixo risco')).toBe(
+        true,
+      );
+      text.mockClear();
+      await renderer.render(source, 'foltz-anthropometry-5');
+      expect(text.mock.calls.some(([value]) => value === 'Moderado')).toBe(
+        true,
+      );
+      expect(JSON.stringify(source)).toBe(original);
+    } finally {
+      text.mockRestore();
+    }
+  });
   it('does not silently substitute unavailable historical templates', async () => {
     const source = await read(fixture());
     await expect(

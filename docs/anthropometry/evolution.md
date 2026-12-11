@@ -1,3 +1,5 @@
+> Atualização de 09/12/2026: consultas em lote, filtro last e massa corporal no histórico estão documentados em [mobile-integration.md](mobile-integration.md).
+
 > Atualização de 02/12/2026: regras e estado atual em [clinical-implementation.md](clinical-implementation.md). As entregas e pendências descritas abaixo registram o estado histórico de cada BACK.
 
 # BACK-13 - Evolução e comparação

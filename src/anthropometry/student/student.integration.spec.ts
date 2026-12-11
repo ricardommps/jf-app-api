@@ -391,6 +391,7 @@ describeDatabase('Student private anthropometry access with PostgreSQL', () => {
         'id',
         'version',
         'assessmentDate',
+        'weightKg',
         'status',
         'customer',
         'protocol',
@@ -398,6 +399,7 @@ describeDatabase('Student private anthropometry access with PostgreSQL', () => {
         'pdf',
       ].sort(),
     );
+    expect(item.weightKg).toBe(80);
     expect(item.results).toEqual(v.results);
     expect(item.pdf).toEqual(v.pdf);
     expect(JSON.stringify(response.body)).not.toMatch(

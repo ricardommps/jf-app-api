@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Foltz - Avaliação Antropométrica V2",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "Avaliação antropométrica: decisões da assessoria de 02/12/2026. Catálogo foltz-2026-12-02-v1, comparação antes da escolha, continuidade por aluno, todas as 15 perimetrias e nove dobras obrigatórias para finalizar. Classificações somente IMC, RCE e RCQ. pending-v1 preservada e inativa; selecionar explicitamente a nova versão ao retomar rascunhos antigos."
   },
   "servers": [
@@ -741,7 +741,7 @@
       "get": {
         "operationId": "listCustomerAnthropometry",
         "summary": "Consultar histórico administrativo",
-        "description": "Implementado BACK-11. Requer Admin/Root e vínculo atual customer.userId=actorId (Root não ignora vínculo). Lista todas as versões, incluindo draft, finalized e publicações substituídas; informa isVisibleToStudent. Filtros from/to inclusivos por assessmentDate, status e protocol com protocolVersion opcional. protocolVersion exige protocol; intervalos invertidos ou queries desconhecidas/repetidas/malformadas retornam 400. Ordenação fixa assessmentDate desc, id lógico desc, version desc, anterior à paginação. Padrão page=1/pageSize=20; pageSize máximo100. Resposta resumida sem medidas, textos longos ou snapshot científico; results=null em draft e PDF apenas metadados, sem chaves/bytes/URLs. Aluno autorizado sem avaliações:200 vazio; ausente/fora do vínculo:404. Count e página usam snapshot REPEATABLE READ, com leituras em lote limitadas à página.",
+        "description": "Implementado BACK-11. Requer Admin/Root e vínculo atual customer.userId=actorId (Root não ignora vínculo). Lista todas as versões, incluindo draft, finalized e publicações substituídas; informa isVisibleToStudent. Filtros from/to inclusivos por assessmentDate, status e protocol com protocolVersion opcional. protocolVersion exige protocol; intervalos invertidos ou queries desconhecidas/repetidas/malformadas retornam 400. Ordenação fixa assessmentDate desc, id lógico desc, version desc, anterior à paginação; não ordena pela criação ou atualização. Inclui createdAt e updatedAt em ISO 8601 UTC para exibir criação e última atualização. Padrão page=1/pageSize=20; pageSize máximo100. Resposta resumida sem medidas, textos longos ou snapshot científico; results=null em draft e PDF apenas metadados, sem chaves/bytes/URLs. Aluno autorizado sem avaliações:200 vazio; ausente/fora do vínculo:404. Count e página usam snapshot REPEATABLE READ, com leituras em lote limitadas à página.",
         "tags": [
           "Administração"
         ],
@@ -864,7 +864,9 @@
                         "templateVersion": null,
                         "generatedAt": null,
                         "errorCode": null
-                      }
+                      },
+                      "createdAt": "2026-10-15T12:00:00.000Z",
+                      "updatedAt": "2026-10-15T12:00:00.000Z"
                     }
                   ],
                   "pagination": {
@@ -2303,7 +2305,7 @@
       "get": {
         "operationId": "getCustomerAnthropometryEvolution",
         "summary": "Consultar evolução administrativa",
-        "description": "Implementado BACK-13. Admin/Root exige vínculo atual, sem bypass; última versão finalized/published por avaliação lógica, escolhida antes do filtro de período; draft nunca substitui ponto. Um metric obrigatório; from/to inclusivos, page/pageSize (defaults1/20, máximo100 por página). Ordem data/id/versão ascendente, paginação dos pontos antes do agrupamento. Null é preservado, sem interpolação ou zero implícito; total conta pontos inclusive ausências. Métodos diretos/índices padrão agrupados por unidade e versão de método; científicos separam protocolo/versão, método de densidade, conversão, motor, evidência e sexo da equação. seriesKey opaco estável. Não lê fórmulas/catálogo vigente nem recalcula resultados. Queries inválidas/desconhecidas/repetidas:400.",
+        "description": "Implementado BACK-13. Admin/Root exige vínculo atual, sem bypass; última versão finalized/published por avaliação lógica, escolhida antes do filtro de período; draft nunca substitui ponto. Um metric obrigatório; from/to inclusivos, page/pageSize (defaults1/20, máximo100 por página). Ordem data/id/versão ascendente, paginação dos pontos antes do agrupamento. Null é preservado, sem interpolação ou zero implícito; total conta pontos inclusive ausências. Métodos diretos/índices padrão agrupados por unidade e versão de método; científicos separam protocolo/versão, método de densidade, conversão, motor, evidência e sexo da equação. seriesKey opaco estável. Não lê fórmulas/catálogo vigente nem recalcula resultados. Queries inválidas/desconhecidas/repetidas:400. last opcional (1..100) seleciona as últimas avaliações do período ANTES da paginação; os pontos continuam em ordem ascendente. Sem last, mantém o comportamento anterior.",
         "tags": [
           "Administração"
         ],
@@ -2368,6 +2370,17 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 2147483647
+            }
+          },
+          {
+            "name": "last",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Seleciona as N avaliações mais recentes dentro de from/to antes da paginação. Mantém a saída em ordem cronológica e inclui avaliações sem a medida."
             }
           }
         ],
@@ -2923,7 +2936,7 @@
       "get": {
         "operationId": "getMyAnthropometryEvolution",
         "summary": "Consultar evolução publicada",
-        "description": "Implementado BACK-13. Apenas User do JWT verificado; somente próprias versões published e isVisibleToStudent, uma por avaliação lógica; sem seletor de aluno/versão. Um metric obrigatório; from/to inclusivos, page/pageSize (defaults1/20, máximo100 por página). Ordem data/id/versão ascendente, paginação dos pontos antes do agrupamento. Null é preservado, sem interpolação ou zero implícito; total conta pontos inclusive ausências. Métodos diretos/índices padrão agrupados por unidade e versão de método; científicos separam protocolo/versão, método de densidade, conversão, motor, evidência e sexo da equação. seriesKey opaco estável. Não lê fórmulas/catálogo vigente nem recalcula resultados. Queries inválidas/desconhecidas/repetidas:400.",
+        "description": "Implementado BACK-13. Apenas User do JWT verificado; somente próprias versões published e isVisibleToStudent, uma por avaliação lógica; sem seletor de aluno/versão. Um metric obrigatório; from/to inclusivos, page/pageSize (defaults1/20, máximo100 por página). Ordem data/id/versão ascendente, paginação dos pontos antes do agrupamento. Null é preservado, sem interpolação ou zero implícito; total conta pontos inclusive ausências. Métodos diretos/índices padrão agrupados por unidade e versão de método; científicos separam protocolo/versão, método de densidade, conversão, motor, evidência e sexo da equação. seriesKey opaco estável. Não lê fórmulas/catálogo vigente nem recalcula resultados. Queries inválidas/desconhecidas/repetidas:400. last opcional (1..100) seleciona as últimas avaliações do período ANTES da paginação; os pontos continuam em ordem ascendente. Sem last, mantém o comportamento anterior.",
         "tags": [
           "Aluno"
         ],
@@ -2977,6 +2990,17 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20
+            }
+          },
+          {
+            "name": "last",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Seleciona as N avaliações mais recentes dentro de from/to antes da paginação. Mantém a saída em ordem cronológica e inclui avaliações sem a medida."
             }
           }
         ],
@@ -3382,6 +3406,214 @@
                 "schema": {
                   "$ref": "#/components/schemas/UnexpectedError"
                 }
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/me/evolution/batch": {
+      "post": {
+        "operationId": "getMyAnthropometryEvolutionBatch",
+        "summary": "Consultar evolução e resumos de múltiplos indicadores",
+        "description": "Consulta somente de leitura. metrics aceita 1..34 indicadores únicos; from/to inclusivos; last seleciona as últimas N avaliações (1..100) antes de page/pageSize. A seleção é comum para todos os indicadores e mantém ausências como null. Series contém os pontos da página atual; summary cobre TODO o período selecionado, com primeira/última medidas válidas, contagem e variação. Sem duas medidas válidas, diferença null. Percentuais variam em percentage-points. Métodos incompatíveis ou não identificados não geram diferença. Leitura em blocos com memória limitada, sem recalcular ou gravar dados. Identidade vem do JWT; apenas avaliações próprias publicadas e visíveis; nunca aceita seletor de aluno ou versão.",
+        "tags": [
+          "Aluno"
+        ],
+        "x-roles": [
+          "User"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvolutionBatch"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvolutionBatchInput"
+              },
+              "example": {
+                "metrics": [
+                  "weightKg",
+                  "bodyFatPercentage",
+                  "skinfolds.triceps",
+                  "skinfolds.midaxillary"
+                ],
+                "last": 2,
+                "page": 1,
+                "pageSize": 20
+              }
+            }
+          }
+        },
+        "x-implementation-status": "implemented"
+      }
+    },
+    "/customers/{customerId}/evolution/batch": {
+      "post": {
+        "operationId": "getCustomerAnthropometryEvolutionBatch",
+        "summary": "Consultar evolução e resumos de múltiplos indicadores",
+        "description": "Consulta somente de leitura. metrics aceita 1..34 indicadores únicos; from/to inclusivos; last seleciona as últimas N avaliações (1..100) antes de page/pageSize. A seleção é comum para todos os indicadores e mantém ausências como null. Series contém os pontos da página atual; summary cobre TODO o período selecionado, com primeira/última medidas válidas, contagem e variação. Sem duas medidas válidas, diferença null. Percentuais variam em percentage-points. Métodos incompatíveis ou não identificados não geram diferença. Leitura em blocos com memória limitada, sem recalcular ou gravar dados. Profissional deve ser responsável pelo aluno; usa a última versão consolidada de cada avaliação.",
+        "tags": [
+          "Administração"
+        ],
+        "x-roles": [
+          "Admin",
+          "Root"
+        ],
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvolutionBatch"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Identidade inválida ou perfil sem permissão (convenção atual do guard).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou fora do escopo autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha inesperada de infraestrutura/escrita; envelope padrão Nest sem SQL/stack. Operações transacionais fazem rollback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnexpectedError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvolutionBatchInput"
+              },
+              "example": {
+                "metrics": [
+                  "weightKg",
+                  "bodyFatPercentage",
+                  "skinfolds.triceps",
+                  "skinfolds.midaxillary"
+                ],
+                "last": 2,
+                "page": 1,
+                "pageSize": 20
               }
             }
           }
@@ -5228,6 +5460,16 @@
           },
           "isVisibleToStudent": {
             "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Criação desta versão da avaliação (UTC)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Última atualização desta versão da avaliação (UTC)."
           }
         },
         "required": [
@@ -5240,7 +5482,9 @@
           "results",
           "pdf",
           "revision",
-          "isVisibleToStudent"
+          "isVisibleToStudent",
+          "createdAt",
+          "updatedAt"
         ]
       },
       "AssessmentSummaryStudent": {
@@ -5291,6 +5535,11 @@
           },
           "pdf": {
             "$ref": "#/components/schemas/PdfSummary"
+          },
+          "weightKg": {
+            "type": "number",
+            "nullable": true,
+            "description": "Massa corporal consolidada da avaliação, em kg. Não usa o cadastro atual do aluno."
           }
         },
         "required": [
@@ -5301,7 +5550,8 @@
           "customer",
           "protocol",
           "results",
-          "pdf"
+          "pdf",
+          "weightKg"
         ]
       },
       "AdminDetail": {
@@ -6185,6 +6435,237 @@
             ]
           }
         }
+      },
+      "EvolutionBatchInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "minItems": 1,
+            "maxItems": 34,
+            "uniqueItems": true
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "last": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Seleciona as N avaliações mais recentes dentro de from/to antes da paginação. Mantém a saída em ordem cronológica e inclui avaliações sem a medida."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "required": [
+          "metrics"
+        ]
+      },
+      "EvolutionVariation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "comparable": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "null quando comparável; INSUFFICIENT_DATA para menos de duas medidas válidas; METHOD_METADATA_UNAVAILABLE, INCOMPATIBLE_METHODS, ZERO_REFERENCE ou NUMERIC_OVERFLOW. Compatibilidade verificada em TODAS as medidas válidas do período, não somente nos extremos."
+          },
+          "absolute": {
+            "type": "number",
+            "nullable": true,
+            "description": "Atual menos referência, calculado sobre decimais salvos; null para ausência ou incompatibilidade. Exibição com 2 casas, razões3, densidade5."
+          },
+          "absoluteUnit": {
+            "type": "string",
+            "description": "percentage-points para bodyFatPercentage; unidade do indicador para os demais."
+          },
+          "relativePercentage": {
+            "type": "number",
+            "nullable": true,
+            "description": "(atual-referência)/referência*100, com 2 casas; null para base zero, ausência ou incompatibilidade."
+          }
+        },
+        "required": [
+          "comparable",
+          "reason",
+          "absolute",
+          "absoluteUnit",
+          "relativePercentage"
+        ]
+      },
+      "EvolutionSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "window"
+            ]
+          },
+          "assessmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "measuredCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missingCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "first": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/EvolutionPoint"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/EvolutionPoint"
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "variation": {
+            "$ref": "#/components/schemas/EvolutionVariation"
+          }
+        },
+        "required": [
+          "scope",
+          "assessmentCount",
+          "measuredCount",
+          "missingCount",
+          "first",
+          "latest",
+          "variation"
+        ],
+        "description": "Resumo de todo o período selecionado (from/to e last), independente da página. first/latest são a primeira e a última medidas válidas. Valores null não são zero. Nenhum recálculo clínico."
+      },
+      "EvolutionBatchItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/Metric"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvolutionSeries"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/EvolutionSummary"
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "series",
+          "summary"
+        ]
+      },
+      "EvolutionSelection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "last": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "nullable": true
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "last"
+        ]
+      },
+      "EvolutionBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvolutionBatchItem"
+            },
+            "minItems": 1,
+            "maxItems": 34
+          },
+          "selection": {
+            "$ref": "#/components/schemas/EvolutionSelection"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "selection",
+          "pagination"
+        ]
       }
     }
   }

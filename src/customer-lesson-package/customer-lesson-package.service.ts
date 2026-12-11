@@ -118,16 +118,22 @@ export class CustomerLessonPackageService {
       .addSelect('customer.id', 'customerId')
       .addSelect('customer.name', 'customerName')
       .addSelect('customer.avatar', 'avatar')
-      .addSelect("TO_CHAR(MAX(lessonClass.scheduledDate), 'YYYY-MM-DD')", 'endDate')
+      .addSelect(
+        "TO_CHAR(MAX(lessonClass.scheduledDate), 'YYYY-MM-DD')",
+        'endDate',
+      )
       .where('lessonPackage.status = :status', {
         status: CustomerLessonPackageStatus.ACTIVE,
       })
       .groupBy('lessonPackage.id')
       .addGroupBy('customer.id')
-      .having('MAX(lessonClass.scheduledDate) BETWEEN :startDate AND :endDate', {
-        startDate: this.toDateOnly(twoDaysAgo),
-        endDate: this.toDateOnly(sevenDaysAhead),
-      })
+      .having(
+        'MAX(lessonClass.scheduledDate) BETWEEN :startDate AND :endDate',
+        {
+          startDate: this.toDateOnly(twoDaysAgo),
+          endDate: this.toDateOnly(sevenDaysAhead),
+        },
+      )
       .orderBy('customer.name', 'ASC')
       .addOrderBy('MAX(lessonClass.scheduledDate)', 'ASC')
       .addOrderBy('lessonPackage.id', 'ASC')
@@ -390,7 +396,7 @@ export class CustomerLessonPackageService {
     }
 
     if (updateClassDto.scheduledTime !== undefined) {
-      lessonClass.scheduledTime = updateClassDto.scheduledTime;
+      lessonClass.scheduledTime = updateClassDto.scheduledTime?.trim() || null;
     }
 
     if (updateClassDto.type !== undefined) {
@@ -658,8 +664,9 @@ export class CustomerLessonPackageService {
     lessonClass: CustomerLessonPackageClassEntity,
     originalScheduledDate: Date | string,
   ): Promise<void> {
-    const originalScheduledDateLabel =
-      this.formatScheduledDateLabel(originalScheduledDate);
+    const originalScheduledDateLabel = this.formatScheduledDateLabel(
+      originalScheduledDate,
+    );
     const nextScheduledDateLabel = this.formatScheduledDateLabel(
       lessonClass.scheduledDate,
     );
@@ -726,7 +733,9 @@ export class CustomerLessonPackageService {
         .orderBy('lessonClass.id', 'ASC')
         .setLock('pessimistic_write')
         .getMany();
-      const removeClassIds = [...new Set(updatePackageDto.removeClassIds ?? [])];
+      const removeClassIds = [
+        ...new Set(updatePackageDto.removeClassIds ?? []),
+      ];
       const removedClasses = currentClasses.filter((lessonClass) =>
         removeClassIds.includes(lessonClass.id),
       );
@@ -748,16 +757,17 @@ export class CustomerLessonPackageService {
         );
       }
 
-      const addedClasses = (updatePackageDto.addClasses ?? []).map((lessonClass) =>
-        manager.create(CustomerLessonPackageClassEntity, {
-          packageId: id,
-          customerId: lessonPackage.customerId,
-          scheduledDate: this.toDateOnly(lessonClass.scheduledDate),
-          scheduledTime: lessonClass.scheduledTime,
-          type: lessonClass.type,
-          notes: lessonClass.notes,
-          status: CustomerLessonPackageClassStatus.SCHEDULED,
-        }),
+      const addedClasses = (updatePackageDto.addClasses ?? []).map(
+        (lessonClass) =>
+          manager.create(CustomerLessonPackageClassEntity, {
+            packageId: id,
+            customerId: lessonPackage.customerId,
+            scheduledDate: this.toDateOnly(lessonClass.scheduledDate),
+            scheduledTime: lessonClass.scheduledTime,
+            type: lessonClass.type,
+            notes: lessonClass.notes,
+            status: CustomerLessonPackageClassStatus.SCHEDULED,
+          }),
       );
       const finalClasses = [
         ...currentClasses.filter(
@@ -916,34 +926,42 @@ export class CustomerLessonPackageService {
     classes: CustomerLessonPackageClassEntity[],
   ): Promise<void> {
     const rescheduledClasses = classes.filter(
-      (lessonClass) => lessonClass.type === CustomerLessonPackageClassType.PENDING,
+      (lessonClass) =>
+        lessonClass.type === CustomerLessonPackageClassType.PENDING,
     );
 
     if (!rescheduledClasses.length) {
       return;
     }
 
-    const pendingClasses = await manager.find(CustomerLessonPackagePendingClassEntity, {
-      where: {
-        customerId,
-        rescheduledClassId: IsNull(),
+    const pendingClasses = await manager.find(
+      CustomerLessonPackagePendingClassEntity,
+      {
+        where: {
+          customerId,
+          rescheduledClassId: IsNull(),
+        },
+        order: {
+          createdAt: 'ASC',
+          id: 'ASC',
+        },
+        take: rescheduledClasses.length,
       },
-      order: {
-        createdAt: 'ASC',
-        id: 'ASC',
-      },
-      take: rescheduledClasses.length,
-    });
+    );
 
     await Promise.all(
       pendingClasses.map((pendingClass, index) => {
         const rescheduledClass = rescheduledClasses[index];
 
-        return manager.update(CustomerLessonPackagePendingClassEntity, pendingClass.id, {
-          rescheduledClassId: rescheduledClass.id,
-          rescheduledDate: rescheduledClass.scheduledDate,
-          rescheduledTime: rescheduledClass.scheduledTime,
-        });
+        return manager.update(
+          CustomerLessonPackagePendingClassEntity,
+          pendingClass.id,
+          {
+            rescheduledClassId: rescheduledClass.id,
+            rescheduledDate: rescheduledClass.scheduledDate,
+            rescheduledTime: rescheduledClass.scheduledTime,
+          },
+        );
       }),
     );
   }

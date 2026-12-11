@@ -224,3 +224,54 @@ export function comparisonDifference(
 export function isResultMetric(metric: string): metric is ResultKey {
   return Object.prototype.hasOwnProperty.call(RESULT_UNITS, metric);
 }
+
+// Streaming accumulation keeps summaries independent from the returned chart page.
+export class EvolutionSummary {
+  private first: MetricReading | null = null;
+  private latest: MetricReading | null = null;
+  private measuredCount = 0;
+  private allKnown = true;
+  private compatible = true;
+  constructor(private readonly metric: string) {}
+  add(reading: MetricReading) {
+    if (reading.raw === null) return;
+    if (!this.first) this.first = reading;
+    this.latest = reading;
+    this.measuredCount++;
+    this.allKnown = this.allKnown && reading.knownMethod;
+    this.compatible =
+      this.compatible && reading.seriesKey === this.first.seriesKey;
+  }
+  result(assessmentCount: number) {
+    const reason =
+      this.measuredCount < 2
+        ? 'INSUFFICIENT_DATA'
+        : !this.allKnown
+          ? 'METHOD_METADATA_UNAVAILABLE'
+          : !this.compatible
+            ? 'INCOMPATIBLE_METHODS'
+            : null;
+    const difference =
+      reason === null
+        ? comparisonDifference(this.metric, this.first, this.latest)
+        : null;
+    return {
+      scope: 'window',
+      assessmentCount,
+      measuredCount: this.measuredCount,
+      missingCount: assessmentCount - this.measuredCount,
+      first: this.first?.point ?? null,
+      latest: this.latest?.point ?? null,
+      variation: {
+        comparable: difference?.comparable ?? false,
+        reason: difference?.reason ?? reason,
+        absolute: difference?.absolute ?? null,
+        absoluteUnit:
+          this.metric === 'bodyFatPercentage'
+            ? 'percentage-points'
+            : metricUnit(this.metric),
+        relativePercentage: difference?.relativePercentage ?? null,
+      },
+    };
+  }
+}

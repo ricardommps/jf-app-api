@@ -1,3 +1,4 @@
+import { classificationLabel } from '../calculation/classification-label';
 import { Injectable } from '@nestjs/common';
 import PDFDocument = require('pdfkit');
 import { join } from 'path';
@@ -11,7 +12,7 @@ import {
 } from '../entities/anthropometry.enums';
 import { roundCalculationValue } from '../calculation/calculation-presentation';
 
-export const PDF_TEMPLATE_VERSION = 'foltz-anthropometry-4';
+export const PDF_TEMPLATE_VERSION = 'foltz-anthropometry-6';
 export const PDF_MAX_BYTES = 2097152;
 export const PDF_MAX_PAGES = 20;
 const labels: Record<string, string> = {
@@ -58,6 +59,8 @@ export class AnthropometryPdfRenderer {
     if (
       ![
         PDF_TEMPLATE_VERSION,
+        'foltz-anthropometry-5',
+        'foltz-anthropometry-4',
         'foltz-anthropometry-3',
         'foltz-anthropometry-2',
         'foltz-anthropometry-1',
@@ -65,8 +68,14 @@ export class AnthropometryPdfRenderer {
     )
       throw new Error('TEMPLATE_UNAVAILABLE');
     return new Promise((resolve, reject) => {
+      const currentTemplate = [
+        PDF_TEMPLATE_VERSION,
+        'foltz-anthropometry-5',
+      ].includes(templateVersion);
       const brandedHeader = [
         PDF_TEMPLATE_VERSION,
+        'foltz-anthropometry-5',
+        'foltz-anthropometry-4',
         'foltz-anthropometry-3',
       ].includes(templateVersion);
       const stamp = new Date(source.finalizedAt);
@@ -195,7 +204,7 @@ export class AnthropometryPdfRenderer {
         );
         heading('Protocolo');
         paragraph(
-          templateVersion === PDF_TEMPLATE_VERSION
+          currentTemplate || templateVersion === 'foltz-anthropometry-4'
             ? (PROTOCOL_DEFINITIONS.find(
                 (protocol) =>
                   protocol.code === source.protocolCode &&
@@ -211,6 +220,7 @@ export class AnthropometryPdfRenderer {
         for (const r of source.results) {
           const unit =
             { 'kg/m2': 'kg/m²', 'g/cm3': 'g/cm³', ratio: '' }[r.unit] ?? r.unit;
+          const isCurrentBmi = currentTemplate && r.key === 'bmi';
           row(
             templateVersion === 'foltz-anthropometry-1' &&
               r.key === 'waistHipRatio'
@@ -218,14 +228,19 @@ export class AnthropometryPdfRenderer {
               : templateVersion === 'foltz-anthropometry-1' &&
                   r.key === 'waistHeightRatio'
                 ? 'Relação cintura / altura'
-                : (labels[r.key] ?? r.key),
+                : isCurrentBmi
+                  ? `${labels.bmi} (IMC)`
+                  : (labels[r.key] ?? r.key),
             `${number(roundCalculationValue(r.key as ResultKey, Number(r.value)))} ${unit}`.trim(),
           );
-          if (r.classification)
+          if (
+            r.classification &&
+            !(isCurrentBmi && r.classification.label === 'Peso normal')
+          )
             paragraph(
               templateVersion === 'foltz-anthropometry-1'
                 ? `Classificação registrada: ${JSON.stringify(r.classification)}`
-                : `${r.classification.label ?? 'Classificação registrada'}${r.classification.description ? ': ' + r.classification.description : ''}`,
+                : `${(templateVersion === PDF_TEMPLATE_VERSION ? classificationLabel(r.key, r.classification) : r.classification.label) ?? 'Classificação registrada'}${r.classification.description ? ': ' + r.classification.description : ''}`,
             );
         }
         heading('Perimetria');

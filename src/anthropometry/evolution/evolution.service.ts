@@ -16,7 +16,12 @@ import {
   CalculationStatus,
   MeasurementKey,
 } from '../entities/anthropometry.enums';
-import { ComparisonInputDto, EvolutionQueryDto } from './evolution.dto';
+import {
+  ComparisonInputDto,
+  EvolutionQueryDto,
+  EvolutionBatchDto,
+  EvolutionWindowDto,
+} from './evolution.dto';
 import {
   comparisonDifference,
   evolutionSeries,
@@ -24,6 +29,8 @@ import {
   metricReading,
   metricUnit,
   SCIENTIFIC_METRICS,
+  EvolutionSummary,
+  MetricReading,
 } from './evolution-projection';
 
 @Injectable()
@@ -61,7 +68,7 @@ export class AnthropometryEvolutionService {
   private versions(
     m: EntityManager,
     scope: { id: number; student: boolean },
-    metric: string,
+    metric: string | string[],
   ) {
     const q = m
       .getRepository(AnthropometricAssessmentVersionEntity)
@@ -77,7 +84,11 @@ export class AnthropometryEvolutionService {
         'v.heightCm',
       ])
       .where('v.customerId = :customerId', { customerId: scope.id });
-    if (SCIENTIFIC_METRICS.includes(metric))
+    if (
+      (Array.isArray(metric) ? metric : [metric]).some((key) =>
+        SCIENTIFIC_METRICS.includes(key),
+      )
+    )
       q.addSelect('v.scientificSnapshot');
     if (scope.student)
       q.andWhere('v.status = :published AND v.isVisibleToStudent = true', {
@@ -137,11 +148,7 @@ export class AnthropometryEvolutionService {
       );
     });
   }
-  async evolution(
-    query: EvolutionQueryDto,
-    actor: LoginPayload,
-    customerId?: number,
-  ) {
+  private validateWindow(query: EvolutionWindowDto) {
     if (query.from && query.to && query.from > query.to)
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',
@@ -154,45 +161,191 @@ export class AnthropometryEvolutionService {
           },
         ],
       });
+  }
+  private filteredVersions(
+    m: EntityManager,
+    scope: { id: number; student: boolean },
+    metrics: string | string[],
+    query: EvolutionWindowDto,
+  ) {
+    const q = this.versions(m, scope, metrics);
+    if (!scope.student)
+      q.andWhere(
+        (qb) =>
+          'NOT EXISTS ' +
+          qb
+            .subQuery()
+            .select('1')
+            .from(AnthropometricAssessmentVersionEntity, 'newer')
+            .where(
+              'newer.assessmentId = v.assessmentId AND newer.version > v.version',
+            )
+            .andWhere('newer.status IN (:...consolidated)')
+            .getQuery(),
+      );
+    if (query.from)
+      q.andWhere('v.assessmentDate >= :from', { from: query.from });
+    if (query.to) q.andWhere('v.assessmentDate <= :to', { to: query.to });
+    return q
+      .orderBy('v.assessmentDate', 'ASC')
+      .addOrderBy('v.assessmentId', 'ASC')
+      .addOrderBy('v.version', 'ASC');
+  }
+  private window(total: number, query: EvolutionWindowDto) {
+    const count =
+      query.last === undefined ? total : Math.min(total, query.last);
+    return { count, offset: total - count };
+  }
+  private pagination(query: EvolutionWindowDto, total: number) {
+    return {
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+      totalPages: Math.ceil(total / query.pageSize),
+    };
+  }
+  async evolution(
+    query: EvolutionQueryDto,
+    actor: LoginPayload,
+    customerId?: number,
+  ) {
+    this.validateWindow(query);
     return this.dataSource.transaction('REPEATABLE READ', async (m) => {
       const scope = await this.authorize(m, actor, customerId);
-      const q = this.versions(m, scope, query.metric);
-      if (!scope.student)
-        q.andWhere(
-          (qb) =>
-            'NOT EXISTS ' +
-            qb
-              .subQuery()
-              .select('1')
-              .from(AnthropometricAssessmentVersionEntity, 'newer')
-              .where(
-                'newer.assessmentId = v.assessmentId AND newer.version > v.version',
-              )
-              .andWhere('newer.status IN (:...consolidated)')
-              .getQuery(),
-        );
-      if (query.from)
-        q.andWhere('v.assessmentDate >= :from', { from: query.from });
-      if (query.to) q.andWhere('v.assessmentDate <= :to', { to: query.to });
-      const total = await q.getCount();
-      const versions = await q
-        .orderBy('v.assessmentDate', 'ASC')
-        .addOrderBy('v.assessmentId', 'ASC')
-        .addOrderBy('v.version', 'ASC')
-        .offset((query.page - 1) * query.pageSize)
-        .limit(query.pageSize)
-        .getMany();
+      const q = this.filteredVersions(m, scope, query.metric, query);
+      const selected = this.window(await q.getCount(), query);
+      const pageOffset = (query.page - 1) * query.pageSize;
+      const take = Math.min(query.pageSize, selected.count - pageOffset);
+      const versions =
+        take > 0
+          ? await q
+              .offset(selected.offset + pageOffset)
+              .limit(take)
+              .getMany()
+          : [];
       const readings = await this.readings(m, versions, query.metric);
       return {
         metric: query.metric,
         unit: metricUnit(query.metric),
         series: evolutionSeries(readings),
-        pagination: {
-          page: query.page,
-          pageSize: query.pageSize,
-          total,
-          totalPages: Math.ceil(total / query.pageSize),
+        pagination: this.pagination(query, selected.count),
+      };
+    });
+  }
+  private async readingsMany(
+    m: EntityManager,
+    versions: AnthropometricAssessmentVersionEntity[],
+    metrics: string[],
+  ) {
+    const ids = versions.map((v) => v.id);
+    const resultKeys = metrics.filter(isResultMetric);
+    const measureKeys = metrics.filter((key) =>
+      key.includes('.'),
+    ) as MeasurementKey[];
+    const results =
+      ids.length && resultKeys.length
+        ? await m.getRepository(AnthropometricResultEntity).find({
+            where: { assessmentVersionId: In(ids), key: In(resultKeys) },
+            select: [
+              'assessmentVersionId',
+              'key',
+              'value',
+              'unit',
+              'status',
+              'methodVersion',
+            ],
+          })
+        : [];
+    const measures =
+      ids.length && measureKeys.length
+        ? await m.getRepository(AnthropometricMeasurementEntity).find({
+            where: { assessmentVersionId: In(ids), key: In(measureKeys) },
+            select: ['assessmentVersionId', 'key', 'value', 'unit'],
+          })
+        : [];
+    const resultMap = new Map(
+      results.map((r) => [`${r.assessmentVersionId}:${r.key}`, r]),
+    );
+    const measureMap = new Map(
+      measures.map((r) => [`${r.assessmentVersionId}:${r.key}`, r]),
+    );
+    return new Map(
+      metrics.map((metric) => [
+        metric,
+        versions.map((v) => {
+          if (metric === 'weightKg' || metric === 'heightCm')
+            return metricReading(metric, v, v[metric], null);
+          if (isResultMetric(metric)) {
+            const row = resultMap.get(`${v.id}:${metric}`);
+            return metricReading(
+              metric,
+              v,
+              row?.status === CalculationStatus.READY &&
+                row.unit === metricUnit(metric)
+                ? row.value
+                : null,
+              row?.methodVersion ?? null,
+            );
+          }
+          const row = measureMap.get(`${v.id}:${metric}`);
+          return metricReading(
+            metric,
+            v,
+            row?.unit === metricUnit(metric) ? row.value : null,
+            null,
+          );
+        }),
+      ]),
+    );
+  }
+  async batch(
+    query: EvolutionBatchDto,
+    actor: LoginPayload,
+    customerId?: number,
+  ) {
+    this.validateWindow(query);
+    return this.dataSource.transaction('REPEATABLE READ', async (m) => {
+      const scope = await this.authorize(m, actor, customerId);
+      const q = this.filteredVersions(m, scope, query.metrics, query);
+      const selected = this.window(await q.getCount(), query);
+      const pageStart = (query.page - 1) * query.pageSize;
+      const summaries = new Map(
+        query.metrics.map((metric) => [metric, new EvolutionSummary(metric)]),
+      );
+      const pageReadings = new Map(
+        query.metrics.map((metric) => [metric, [] as MetricReading[]]),
+      );
+      // Bound DB reads and memory, independent of the number of requested indicators.
+      for (let offset = 0; offset < selected.count; offset += 100) {
+        const versions = await q
+          .clone()
+          .offset(selected.offset + offset)
+          .limit(Math.min(100, selected.count - offset))
+          .getMany();
+        const readings = await this.readingsMany(m, versions, query.metrics);
+        for (const metric of query.metrics) {
+          const values = readings.get(metric);
+          values.forEach((reading, index) => {
+            summaries.get(metric).add(reading);
+            const position = offset + index;
+            if (position >= pageStart && position < pageStart + query.pageSize)
+              pageReadings.get(metric).push(reading);
+          });
+        }
+      }
+      return {
+        items: query.metrics.map((metric) => ({
+          metric,
+          unit: metricUnit(metric),
+          series: evolutionSeries(pageReadings.get(metric)),
+          summary: summaries.get(metric).result(selected.count),
+        })),
+        selection: {
+          from: query.from ?? null,
+          to: query.to ?? null,
+          last: query.last ?? null,
         },
+        pagination: this.pagination(query, selected.count),
       };
     });
   }

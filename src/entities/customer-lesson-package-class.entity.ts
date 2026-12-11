@@ -31,7 +31,7 @@ export class CustomerLessonPackageClassEntity {
   scheduledDate: string;
 
   @Column({ name: 'scheduled_time', type: 'time', nullable: true })
-  scheduledTime?: string;
+  scheduledTime?: string | null;
 
   @Column({
     name: 'type',

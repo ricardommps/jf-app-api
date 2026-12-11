@@ -23,8 +23,9 @@ inexistente, arrays/objetos, queries repetidas, vazio ou campo desconhecido:400
 VALIDATION_ERROR. Não converter números decimais, notação científica ou string
 vazia implicitamente. Não há filtro por data de publicação ou ordenação dinâmica.
 
-Ordem fixa: assessmentDate DESC, assessmentId DESC, version DESC. Publicar uma
-avaliação retroativa não a torna mais recente. Todas as revisões aparecem, inclusive
+Ordem fixa: assessmentDate DESC, assessmentId DESC, version DESC, antes da paginação.
+A avaliação com a data mais recente aparece primeiro. Criar, editar ou publicar
+uma avaliação retroativa não altera essa ordem. Todas as revisões aparecem, inclusive
 rascunhos e publicações substituídas. Total conta revisões; totalPages=ceil(total/
 pageSize), zero quando vazio. Página além do fim mantém total e devolve items vazio.
 
@@ -32,9 +33,10 @@ Exemplo: `/api/v2/anthropometry/customers/101/assessments?page=1&pageSize=20&fro
 
 ## Resumo e detalhamento
 
-Cada item contém id lógico, version, revision, assessmentDate, status,
+Cada item contém id lógico, version, revision, assessmentDate, createdAt, updatedAt, status,
 isVisibleToStudent, customer (id/nome histórico), protocol (código/versão ou null),
-results e pdf. Resultados são os valores congelados, somente arredondados para
+results e pdf. createdAt e updatedAt são timestamps ISO 8601 UTC da versão; o
+painel exibe a última atualização com data e hora local. Resultados são os valores congelados, somente arredondados para
 apresentação usando o mesmo helper do detalhe. Draft retorna results=null e não
 expõe resultados intermediários ou snapshot científico. PDF contém apenas status,
 documentId, templateVersion, generatedAt e errorCode. Sem documento: not-requested.

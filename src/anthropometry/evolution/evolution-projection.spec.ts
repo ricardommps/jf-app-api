@@ -4,6 +4,7 @@ import {
   evolutionSeries,
   metricReading,
   metricUnit,
+  EvolutionSummary,
 } from './evolution-projection';
 function version(id: number) {
   return {
@@ -166,5 +167,74 @@ describe('Frozen metric compatibility and comparison arithmetic', () => {
     expect(metricUnit('perimetry.waist')).toBe('cm');
     expect(metricUnit('skinfolds.chest')).toBe('mm');
     expect(metricUnit('waistHipRatio')).toBe('ratio');
+  });
+});
+
+describe('Evolution period summary', () => {
+  it('compares first and last valid readings, preserves gaps and counts measured values', () => {
+    const summary = new EvolutionSummary('skinfolds.midaxillary');
+    for (const [i, value] of [null, 13, null, 10].entries())
+      summary.add(read(value, i + 1, 'skinfolds.midaxillary'));
+    expect(summary.result(4)).toMatchObject({
+      scope: 'window',
+      assessmentCount: 4,
+      measuredCount: 2,
+      missingCount: 2,
+      first: { assessmentId: 2, value: 13 },
+      latest: { assessmentId: 4, value: 10 },
+      variation: { comparable: true, absolute: -3, absoluteUnit: 'mm' },
+    });
+  });
+  it('does not invent a comparison with fewer than two valid values', () => {
+    for (const values of [[], [null], [10], [null, 10]]) {
+      const summary = new EvolutionSummary('weightKg');
+      values.forEach((value, index) =>
+        summary.add(read(value, index + 1, 'weightKg')),
+      );
+      expect(summary.result(values.length).variation).toMatchObject({
+        comparable: false,
+        reason: 'INSUFFICIENT_DATA',
+        absolute: null,
+      });
+    }
+  });
+  it('returns percentage points and refuses a mixed method inside the window even when endpoints match', () => {
+    const summary = new EvolutionSummary('bodyFatPercentage');
+    summary.add(read(15.2));
+    summary.add(read(11.3, 2));
+    expect(summary.result(2).variation).toMatchObject({
+      absolute: -3.9,
+      absoluteUnit: 'percentage-points',
+    });
+    const mixed = new EvolutionSummary('bodyFatPercentage');
+    mixed.add(read(15.2));
+    const other = version(2);
+    other.protocolVersion = 'different';
+    mixed.add(read(14, 2, 'bodyFatPercentage', other));
+    mixed.add(read(11.3, 3));
+    expect(mixed.result(3).variation).toMatchObject({
+      comparable: false,
+      reason: 'INCOMPATIBLE_METHODS',
+      absolute: null,
+    });
+  });
+  it('retains zero and blocks unidentified scientific metadata', () => {
+    const zero = new EvolutionSummary('bodyFatPercentage');
+    zero.add(read(0));
+    zero.add(read(5, 2));
+    expect(zero.result(2).variation).toMatchObject({
+      comparable: true,
+      reason: 'ZERO_REFERENCE',
+      absolute: 5,
+      relativePercentage: null,
+    });
+    const unknown = new EvolutionSummary('bodyFatPercentage');
+    const v = version(1);
+    v.scientificSnapshot = null;
+    unknown.add(read(15, 1, 'bodyFatPercentage', v));
+    unknown.add(read(12, 2));
+    expect(unknown.result(2).variation.reason).toBe(
+      'METHOD_METADATA_UNAVAILABLE',
+    );
   });
 });

@@ -38,3 +38,9 @@ lerna-debug.log*
 .env.prod.local
 
 .env
+
+# Generated PDF files
+/output/pdf/
+
+# Database backups
+*.dump

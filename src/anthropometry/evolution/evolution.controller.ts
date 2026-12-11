@@ -17,7 +17,11 @@ import { UserType } from '../../utils/user-type.enum';
 import { AnthropometryExceptionFilter } from '../anthropometry-exception.filter';
 import { PositiveAnthropometryIdPipe } from '../drafts/draft.dto';
 import { StudentEmptyQueryDto } from '../student/student.dto';
-import { ComparisonInputDto, EvolutionQueryDto } from './evolution.dto';
+import {
+  ComparisonInputDto,
+  EvolutionQueryDto,
+  EvolutionBatchDto,
+} from './evolution.dto';
 import { AnthropometryEvolutionService } from './evolution.service';
 type ActorRequest = Request & { user?: LoginPayload };
 @Controller('anthropometry')
@@ -34,6 +38,19 @@ export class AnthropometryEvolutionController {
     @Req() req: ActorRequest,
   ) {
     return this.evolution.evolution(query, req.user, id);
+  }
+  @Post('customers/:customerId/evolution/batch')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Roles(UserType.Admin, UserType.Root)
+  adminEvolutionBatch(
+    @Param('customerId', new PositiveAnthropometryIdPipe('customerId'))
+    id: number,
+    @Query() _query: StudentEmptyQueryDto,
+    @Body() input: EvolutionBatchDto,
+    @Req() req: ActorRequest,
+  ) {
+    return this.evolution.batch(input, req.user, id);
   }
   @Post('customers/:customerId/comparison')
   @HttpCode(200)
@@ -56,6 +73,17 @@ export class AnthropometryEvolutionController {
     @Req() req: ActorRequest,
   ) {
     return this.evolution.evolution(query, req.user);
+  }
+  @Post('me/evolution/batch')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Roles(UserType.User)
+  studentEvolutionBatch(
+    @Query() _query: StudentEmptyQueryDto,
+    @Body() input: EvolutionBatchDto,
+    @Req() req: ActorRequest,
+  ) {
+    return this.evolution.batch(input, req.user);
   }
   @Post('me/comparison')
   @HttpCode(200)

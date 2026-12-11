@@ -144,6 +144,7 @@ export class StudentAnthropometryService {
         'v.customerId',
         'v.customerName',
         'v.status',
+        'v.weightKg',
         'v.protocolCode',
         'v.protocolVersion',
       ]);
@@ -189,6 +190,7 @@ export class StudentAnthropometryService {
           id: v.assessmentId,
           version: v.version,
           assessmentDate: v.assessmentDate,
+          weightKg: v.weightKg === null ? null : Number(v.weightKg),
           status: AssessmentStatus.PUBLISHED,
           customer: { id: v.customerId, name: v.customerName },
           protocol: v.protocolCode

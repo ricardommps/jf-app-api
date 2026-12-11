@@ -426,3 +426,58 @@ describe('CustomerLessonPackageService.update with schedule changes', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('CustomerLessonPackageService.updateClass time edits', () => {
+  it.each([
+    [null, '09:30', '09:30'],
+    ['08:00', '10:45', '10:45'],
+    ['08:00', null, null],
+    ['08:00', '', null],
+    ['08:00', undefined, '08:00'],
+  ])(
+    'updates time from %j using %j without changing the date',
+    async (before, scheduledTime, expected) => {
+      const lessonClass = Object.assign(
+        new CustomerLessonPackageClassEntity(),
+        {
+          id: 12,
+          packageId: 42,
+          scheduledDate: '2026-12-15',
+          scheduledTime: before,
+        },
+      );
+      const lessonPackage = Object.assign(new CustomerLessonPackageEntity(), {
+        id: 42,
+        classes: [lessonClass],
+      });
+      const save = jest.fn().mockResolvedValue(lessonClass);
+      const packages = {
+        findOne: jest.fn().mockResolvedValue(lessonPackage),
+        manager: { transaction: async (callback) => callback({ save }) },
+      };
+      const notifications = { sendNotificationV2: jest.fn() };
+      const service = new CustomerLessonPackageService(
+        packages as unknown as Repository<CustomerLessonPackageEntity>,
+        {
+          findOne: jest.fn().mockResolvedValue(lessonClass),
+        } as unknown as Repository<CustomerLessonPackageClassEntity>,
+        {} as Repository<CustomerLessonPackagePendingClassEntity>,
+        {} as Repository<CustomerEntity>,
+        new CustomerLessonPackageCalculationService(),
+        notifications as unknown as NotificationService,
+      );
+      const result = await service.updateClass(
+        12,
+        scheduledTime === undefined ? {} : { scheduledTime },
+      );
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scheduledTime: expected,
+          scheduledDate: '2026-12-15',
+        }),
+      );
+      expect(result.classes[0].scheduledTime).toBe(expected);
+      expect(notifications.sendNotificationV2).not.toHaveBeenCalled();
+    },
+  );
+});

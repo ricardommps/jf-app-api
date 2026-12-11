@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -17,6 +17,7 @@ describe('Student lesson package access', () => {
   let jwt: JwtService;
   const previousSecret = process.env.JWT_SECRET;
   const findByCustomerId = jest.fn();
+  const updateClass = jest.fn();
 
   beforeAll(async () => {
     process.env.JWT_SECRET = 'lesson-package-test-secret';
@@ -26,13 +27,20 @@ describe('Student lesson package access', () => {
       providers: [
         {
           provide: CustomerLessonPackageService,
-          useValue: { findByCustomerId },
+          useValue: { findByCustomerId, updateClass },
         },
       ],
     }).compile();
     app = module.createNestApplication();
     jwt = module.get(JwtService);
     app.useGlobalGuards(new RolesGuard(module.get(Reflector), jwt));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     app.setGlobalPrefix('api/v2');
     await app.init();
     await app.listen(0, '127.0.0.1');
@@ -118,4 +126,43 @@ describe('Student lesson package access', () => {
       .expect(403);
     expect(findByCustomerId).not.toHaveBeenCalled();
   });
+  it.each([
+    [{ scheduledTime: '09:30' }, { scheduledTime: '09:30' }],
+    [{ scheduledTime: '18:45:00' }, { scheduledTime: '18:45:00' }],
+    [{ scheduledTime: null }, { scheduledTime: null }],
+    [{ scheduledTime: '' }, { scheduledTime: null }],
+    [{ scheduledTime: '  ' }, { scheduledTime: null }],
+    [{ scheduledDate: '2026-12-15' }, { scheduledDate: '2026-12-15' }],
+  ])(
+    'allows staff to set, clear or omit the class time: %j',
+    async (body, expected) => {
+      updateClass.mockResolvedValue({ id: 42, classes: [] });
+      const token = jwt.sign({ userId: 7, typeUser: UserType.Admin });
+      await request(app.getHttpServer())
+        .patch('/api/v2/customer-lesson-packages/classes/12')
+        .set('Authorization', `Bearer ${token}`)
+        .send(body)
+        .expect(200);
+      expect(updateClass).toHaveBeenCalledWith(
+        12,
+        expect.objectContaining(expected),
+      );
+      if (!('scheduledTime' in body))
+        expect(updateClass.mock.calls[0][1]).not.toHaveProperty(
+          'scheduledTime',
+        );
+    },
+  );
+  it.each(['24:00', '12:60', '09:30:60', 'abc', 123, false])(
+    'rejects invalid class time %j before persistence',
+    async (scheduledTime) => {
+      const token = jwt.sign({ userId: 7, typeUser: UserType.Admin });
+      await request(app.getHttpServer())
+        .patch('/api/v2/customer-lesson-packages/classes/12')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ scheduledTime })
+        .expect(400);
+      expect(updateClass).not.toHaveBeenCalled();
+    },
+  );
 });

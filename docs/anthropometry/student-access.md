@@ -1,3 +1,5 @@
+> Atualização de 09/12/2026: consultas em lote, filtro last e massa corporal no histórico estão documentados em [mobile-integration.md](mobile-integration.md).
+
 # BACK-12 - Consultas do aluno
 
 Base `/api/v2/anthropometry/me`, apenas papel User. Identidade é o customer.id do

@@ -178,6 +178,10 @@ export const customerLessonPackageSwagger = {
           scheduledTime: {
             type: 'string',
             example: '09:00',
+            description:
+              'Horário em HH:mm (ou HH:mm:ss). Envie null ou uma string vazia para remover. Omitir preserva o horário atual.',
+            pattern:
+              '^\\s*(?:([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?)?\\s*$',
             nullable: true,
           },
           type: {

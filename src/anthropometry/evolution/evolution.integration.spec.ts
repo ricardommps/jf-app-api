@@ -6,6 +6,8 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { randomBytes, randomUUID } from 'crypto';
+import { SKINFOLD_KEYS } from '../entities/anthropometry.enums';
+import { assertResponse } from '../../../test/anthropometry/openapi-contract';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import * as request from 'supertest';
 import { RolesGuard } from '../../guards/roles.guard';
@@ -330,6 +332,245 @@ describeDatabase(
       return { id: a.id, version: 1 };
     };
     const points = (body) => body.series.flatMap((s) => s.points);
+
+    const batch = (
+      body: object,
+      isStudent = false,
+      customerId = 101,
+      auth?: string,
+    ) =>
+      request(app.getHttpServer())
+        .post(
+          isStudent
+            ? '/api/v2/anthropometry/me/evolution/batch'
+            : `/api/v2/anthropometry/customers/${customerId}/evolution/batch`,
+        )
+        .set(
+          'Authorization',
+          `Bearer ${auth ?? token(isStudent ? UserType.User : UserType.Admin, isStudent ? customerId : 7)}`,
+        )
+        .send(body);
+
+    it('returns independent empty summaries and documents both batch routes', async () => {
+      for (const isStudent of [false, true]) {
+        const response = await batch(
+          { metrics: ['weightKg', 'skinfolds.triceps'] },
+          isStudent,
+        ).expect(200);
+        expect(response.headers['cache-control']).toBe('no-store');
+        expect(response.body.pagination).toEqual({
+          page: 1,
+          pageSize: 20,
+          total: 0,
+          totalPages: 0,
+        });
+        expect(response.body.items).toHaveLength(2);
+        expect(response.body.items[0]).toMatchObject({
+          metric: 'weightKg',
+          series: [],
+          summary: {
+            assessmentCount: 0,
+            measuredCount: 0,
+            missingCount: 0,
+            first: null,
+            latest: null,
+            variation: {
+              comparable: false,
+              reason: 'INSUFFICIENT_DATA',
+              absolute: null,
+            },
+          },
+        });
+        assertResponse(
+          isStudent
+            ? '/me/evolution/batch'
+            : '/customers/{customerId}/evolution/batch',
+          'post',
+          response,
+        );
+      }
+    });
+    it('selects the latest assessments before pagination and returns every series chronologically', async () => {
+      await consolidated(
+        { ...input(), assessmentDate: '2026-10-01', weightKg: 90 },
+        true,
+      );
+      const b = await consolidated(
+        { ...input(), assessmentDate: '2026-10-10', weightKg: 85 },
+        true,
+      );
+      const c = await consolidated(
+        { ...input(), assessmentDate: '2026-10-20', weightKg: 80 },
+        true,
+      );
+      for (const read of [admin, student]) {
+        const selected = (
+          await read('weightKg', '&last=2&pageSize=1').expect(200)
+        ).body;
+        expect(points(selected).map((p) => p.assessmentId)).toEqual([b.id]);
+        expect(selected.pagination).toMatchObject({ total: 2, totalPages: 2 });
+        expect(
+          points(
+            (await read('weightKg', '&last=2&pageSize=1&page=2').expect(200))
+              .body,
+          ).map((p) => p.assessmentId),
+        ).toEqual([c.id]);
+        expect(
+          points((await read('weightKg', '&last=2&page=3').expect(200)).body),
+        ).toEqual([]);
+      }
+      for (const isStudent of [false, true]) {
+        const response = await batch(
+          {
+            metrics: ['weightKg', 'skinfolds.triceps', 'bodyFatPercentage'],
+            last: 2,
+            pageSize: 1,
+          },
+          isStudent,
+        ).expect(200);
+        const mass = response.body.items[0];
+        expect(points(mass).map((p) => p.assessmentId)).toEqual([b.id]);
+        expect(mass.summary).toMatchObject({
+          assessmentCount: 2,
+          measuredCount: 2,
+          first: { assessmentId: b.id, value: 85 },
+          latest: { assessmentId: c.id, value: 80 },
+          variation: { comparable: true, absolute: -5, absoluteUnit: 'kg' },
+        });
+        assertResponse(
+          isStudent
+            ? '/me/evolution/batch'
+            : '/customers/{customerId}/evolution/batch',
+          'post',
+          response,
+        );
+        const next = await batch(
+          { metrics: ['weightKg'], last: 2, pageSize: 1, page: 2 },
+          isStudent,
+        ).expect(200);
+        expect(next.body.items[0].summary).toEqual(mass.summary);
+        const older = await batch(
+          { metrics: ['weightKg'], last: 2, to: '2026-10-10' },
+          isStudent,
+        ).expect(200);
+        expect(older.body.items[0].summary.latest.assessmentId).toBe(b.id);
+      }
+    });
+    it('keeps incompatible scientific series visible but blocks their aggregate variation', async () => {
+      await consolidated({ ...input(), assessmentDate: '2026-10-01' });
+      await consolidated({
+        ...input(),
+        assessmentDate: '2026-10-15',
+        birthDate: '1964-01-01',
+        protocol: { code: alternate.code, version: alternate.version },
+      });
+      const response = await batch({
+        metrics: ['bodyFatPercentage', 'weightKg'],
+      }).expect(200);
+      expect(response.body.items[0].series).toHaveLength(2);
+      expect(response.body.items[0].summary.variation).toMatchObject({
+        comparable: false,
+        reason: 'INCOMPATIBLE_METHODS',
+        absolute: null,
+        absoluteUnit: 'percentage-points',
+      });
+      expect(response.body.items[1].summary.variation).toMatchObject({
+        comparable: true,
+        absolute: 0,
+      });
+    });
+    it('keeps publication and ownership scope identical to the existing student endpoints', async () => {
+      const a = await consolidated(input(), true);
+      await consolidated({
+        ...input(),
+        assessmentDate: '2026-10-20',
+        weightKg: 75,
+      });
+      const visible = await batch({ metrics: ['weightKg'] }, true).expect(200);
+      expect(visible.body.items[0].summary.assessmentCount).toBe(1);
+      expect(visible.body.items[0].summary.latest.assessmentId).toBe(a.id);
+      expect(
+        (await batch({ metrics: ['weightKg'] }).expect(200)).body.items[0]
+          .summary.assessmentCount,
+      ).toBe(2);
+      expect(
+        (await batch({ metrics: ['weightKg'] }, true, 202).expect(200)).body
+          .items[0].summary.assessmentCount,
+      ).toBe(0);
+      await batch({ metrics: ['weightKg'] }, false, 202).expect(404);
+      await batch(
+        { metrics: ['weightKg'] },
+        false,
+        202,
+        token(UserType.Root, 7),
+      ).expect(404);
+      await batch({ metrics: ['weightKg'] }, true, 101, token()).expect(403);
+      await batch(
+        { metrics: ['weightKg'] },
+        false,
+        101,
+        token(UserType.User, 101),
+      ).expect(403);
+    });
+    it.each([
+      {},
+      { metrics: [] },
+      { metrics: 'weightKg' },
+      { metrics: ['invalid'] },
+      { metrics: ['weightKg', 'weightKg'] },
+      { metrics: ['weightKg'], last: 0 },
+      { metrics: ['weightKg'], last: 101 },
+      { metrics: ['weightKg'], last: 2.5 },
+      { metrics: ['weightKg'], last: null },
+      { metrics: ['weightKg'], pageSize: 101 },
+      { metrics: ['weightKg'], from: '2026-02-30' },
+      { metrics: ['weightKg'], from: '2026-10-15', to: '2026-10-01' },
+      { metrics: ['weightKg'], customerId: 202 },
+      { metrics: ['weightKg'], version: 1 },
+    ])('rejects invalid or unauthorized batch selectors %j', async (body) => {
+      await batch(body).expect(400);
+      await batch(body, true).expect(400);
+    });
+    it.each(['0', '101', '2.5', '-1', '2e0', '', '2&last=3'])(
+      'rejects invalid last query %s',
+      async (value) => {
+        await admin('weightKg', `&last=${value}`).expect(400);
+        await student('weightKg', `&last=${value}`).expect(400);
+      },
+    );
+    it('scans a full window in bounded batches while returning only the requested page', async () => {
+      for (let i = 0; i < 101; i++)
+        await consolidated({
+          ...input(),
+          assessmentDate: new Date(Date.UTC(2026, 0, 1 + i))
+            .toISOString()
+            .slice(0, 10),
+        });
+      const querySpy = jest.spyOn(dataSource.logger, 'logQuery');
+      try {
+        const response = await batch({
+          metrics: SKINFOLD_KEYS.map((key) => `skinfolds.${key}`),
+          pageSize: 5,
+        }).expect(200);
+        expect(response.body.items).toHaveLength(9);
+        for (const item of response.body.items) {
+          expect(points(item)).toHaveLength(5);
+          expect(item.summary).toMatchObject({
+            assessmentCount: 101,
+            measuredCount: 101,
+            missingCount: 0,
+            variation: { comparable: true, absolute: 0 },
+          });
+          expect(item.summary.latest.assessmentDate).toBe('2026-04-11');
+        }
+        const selects = querySpy.mock.calls.filter(([query]) =>
+          query.startsWith('SELECT'),
+        );
+        expect(selects.length).toBeLessThanOrEqual(10);
+      } finally {
+        querySpy.mockRestore();
+      }
+    }, 60000);
 
     it('returns empty series and paginated metadata without inventing measurements', async () => {
       const r = await admin().expect(200);

@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   ArrayUnique,
@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  Matches,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -134,9 +135,15 @@ export class UpdateCustomerLessonPackageClassDto {
   @IsOptional()
   scheduledDate?: string;
 
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() || null : value,
+  )
   @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/, {
+    message: 'Informe um horário válido no formato HH:mm.',
+  })
   @IsOptional()
-  scheduledTime?: string;
+  scheduledTime?: string | null;
 
   @IsEnum(CustomerLessonPackageClassType)
   @IsOptional()
