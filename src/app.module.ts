@@ -22,6 +22,7 @@ import { MusclesWorkedModule } from './muscles-worked/muscles-worked.module';
 import { NotificationModule } from './notification/notification.module';
 import { ProgramModule } from './program/program.module';
 import { StravaModule } from './strava/strava.module';
+import { GarminModule } from './garmin/garmin.module';
 import { UserModule } from './user/user.module';
 import { WorkoutLoadModule } from './workout-load/workout-load.module';
 import { WorkoutsModule } from './workouts/workouts.module';
@@ -71,6 +72,7 @@ const envFilePath =
     CommentModule,
     CustomerLessonPackageModule,
     StravaModule,
+    GarminModule,
   ],
 
   providers: [

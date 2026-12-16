@@ -39,8 +39,20 @@ describe('Swagger UI', () => {
       .get('/api/v2/docs/swagger-ui-init.js')
       .expect(200);
     expect(init.text).toContain('/api/v2/docs-json');
+    expect(init.text).toContain('/api/v2/garmin/docs-json');
     expect(init.text).toContain('"persistAuthorization": false');
     expect(init.text).toContain('"validatorUrl": null');
+  });
+
+  it('serves the Garmin contract independently without changing the anthropometry API base', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v2/garmin/docs-json')
+      .expect(200);
+    expect(response.body.servers).toEqual([{ url: '/api/v2' }]);
+    expect(response.body.paths['/garmin/connect'].post.security).toEqual([
+      { bearerAuth: [] },
+    ]);
+    expect(response.body.paths['/garmin/callback'].get.security).toEqual([]);
   });
 
   it('serves the exact existing contract including the API base URL and JWT scheme', async () => {

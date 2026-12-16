@@ -1,0 +1,16 @@
+# Copy these variable names into the existing ignored .env.development.local and Vercel.
+# Never commit real credentials. Do not put these in EXPO_PUBLIC_* or NEXT_PUBLIC_*.
+GARMIN_CLIENT_ID=
+GARMIN_CLIENT_SECRET=
+GARMIN_REDIRECT_URI=https://jf-app-api.vercel.app/api/v2/garmin/callback
+
+# Generate locally: openssl rand -base64 32
+# This key encrypts existing tokens: keep it stable, backed up securely and distinct from JWT_SECRET.
+GARMIN_TOKEN_ENCRYPTION_KEY=
+
+# Generate locally: openssl rand -hex 32
+GARMIN_WEBHOOK_SECRET=
+
+# Optional: fixed HTTPS or jfapp URI implemented by the frontend.
+# Leave unset for a JSON callback result while validating the API by itself.
+GARMIN_APP_RETURN_URI=
