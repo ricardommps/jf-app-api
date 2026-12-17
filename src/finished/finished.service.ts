@@ -20,7 +20,7 @@ import {
   formatStravaActivityTypeLabel,
   normalizeWorkoutTitleKey,
 } from '../utils/workout-labels.util';
-import { EntityManager, In, Repository } from 'typeorm';
+import { EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import { FinishedEntity } from '../entities/finished.entity';
 import { NotificationEntity } from '../entities/notification.entity';
 import { WorkoutsEntity } from '../entities/workouts.entity';
@@ -87,8 +87,20 @@ export class FinishedService {
             throw new NotFoundException('Workout não encontrado');
           }
 
-          if (workout.finished)
-            throw new ConflictException('Treino já finalizado');
+          // A workout can have multiple manual executions (e.g. a recurring
+          // strength session). The flag alone is not a duplicate completion.
+          // Keep this check under the workout lock to coordinate with Garmin.
+          const garminFinished = await finishedRepository.findOne({
+            where: {
+              workoutsId: workout.id,
+              garminActivityId: Not(IsNull()),
+            },
+          });
+          if (garminFinished) {
+            throw new ConflictException(
+              'Treino já finalizado com Garmin. Edite o registro existente.',
+            );
+          }
           workout.finished = true;
           workout.unrealized = payload.unrealized;
           await workoutRepository.save(workout);

@@ -86,6 +86,15 @@ suite('Garmin activities PostgreSQL integration (synthetic only)', () => {
         );
       }
     }
+    // The local database may already have the activity migration applied.
+    // Restore only the isolated fixture to its pre-migration shape.
+    await db.query(
+      `ALTER TABLE ${schema}.finished
+       DROP COLUMN IF EXISTS garmin_activity_id,
+       DROP COLUMN IF EXISTS garmin_device_name,
+       DROP COLUMN IF EXISTS garmin_recorded_rpe,
+       DROP COLUMN IF EXISTS garmin_workout_feel`,
+    );
     const runner = db.createQueryRunner();
     await runner.connect();
     await new CreateGarminConnections1797408000000().up(runner);
