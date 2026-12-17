@@ -1,7 +1,9 @@
+import { GarminActivityConsent } from './activities/garmin-activity-consent';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Optional,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -42,6 +44,7 @@ export class GarminService {
     private readonly config: GarminConfig,
     private readonly crypto: GarminCrypto,
     private readonly client: GarminClient,
+    @Optional() private readonly activityConsent?: GarminActivityConsent,
   ) {}
 
   private async lockCustomer(manager: EntityManager, customerId: number) {
@@ -254,6 +257,7 @@ export class GarminService {
   }
 
   private async markReconnect(manager: EntityManager, customerId: number) {
+    await this.activityConsent?.revoke(manager, customerId);
     await manager.query(
       `UPDATE garmin_connections SET status = 'reconnect_required',
       access_token_encrypted = NULL, refresh_token_encrypted = NULL,
@@ -325,6 +329,8 @@ export class GarminService {
       if (!token) return;
       try {
         const permissions = await this.client.permissions(token);
+        if (!permissions.includes('ACTIVITY_EXPORT'))
+          await this.activityConsent?.revoke(manager, customerId);
         await manager.query(
           `UPDATE garmin_connections SET permissions = $2::jsonb,
           permissions_changed_at = $3, updated_at = now() WHERE customer_id = $1`,
@@ -371,6 +377,7 @@ export class GarminService {
         'DELETE FROM garmin_connections WHERE customer_id = $1',
         [customerId],
       );
+      await this.activityConsent?.revoke(manager, customerId);
       return { connected: false, remoteRevoked };
     });
     if ('failure' in result) throw result.failure;
@@ -436,6 +443,7 @@ export class GarminService {
             );
           }
         }
+        await this.activityConsent?.reconcile(manager, row.customer_id);
       }
     });
     return { received: true };

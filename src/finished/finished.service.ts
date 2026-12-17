@@ -1,5 +1,7 @@
 import {
   ForbiddenException,
+  ConflictException,
+  BadRequestException,
   HttpException,
   HttpStatus,
   Logger,
@@ -46,6 +48,14 @@ export class FinishedService {
   ) {}
 
   async createFinished(payload, userId) {
+    if (
+      payload.source === 'garmin' ||
+      Object.keys(payload).some((key) => key.startsWith('garmin'))
+    ) {
+      throw new BadRequestException(
+        'Use o endpoint Garmin para vincular uma atividade',
+      );
+    }
     try {
       const workout = await this.workoutRepository.findOne({
         where: { id: payload.workoutsId },
@@ -70,12 +80,15 @@ export class FinishedService {
 
           const workout = await workoutRepository.findOne({
             where: { id: payload.workoutsId },
+            lock: { mode: 'pessimistic_write' },
           });
 
           if (!workout) {
             throw new NotFoundException('Workout não encontrado');
           }
 
+          if (workout.finished)
+            throw new ConflictException('Treino já finalizado');
           workout.finished = true;
           workout.unrealized = payload.unrealized;
           await workoutRepository.save(workout);
@@ -204,6 +217,7 @@ export class FinishedService {
       'warmUpIntensities',
     ]) {
       if (Object.prototype.hasOwnProperty.call(updates, field)) {
+        if (updates[field] === null) continue;
         const value = Number(updates[field]);
         if (!Number.isFinite(value) || value < 0) {
           throw new HttpException(`Valor inválido para ${field}`, HttpStatus.BAD_REQUEST);
@@ -748,6 +762,11 @@ export class FinishedService {
           f.check_list AS "checkList",
           f.trimp,
           f.rpe,
+          f.source,
+          f.garmin_activity_id AS "garminActivityId",
+          f.garmin_device_name AS "garminDeviceName",
+          f.garmin_recorded_rpe AS "garminRecordedRpe",
+          f.garmin_workout_feel AS "garminWorkoutFeel",
           f.outdoor,
           f.linkstrava,
           f.summary_polyline AS "summaryPolyline",
@@ -857,7 +876,9 @@ export class FinishedService {
     const averageHeartRate = this.toOptionalNumber(details.averageHeartrate);
     const averageCadence = this.toOptionalNumber(details.averageCadence);
     const cadenceInStepsPerMinute =
-      averageCadence !== null ? Math.round(averageCadence * 2) : null;
+      averageCadence !== null
+        ? Math.round(averageCadence * (details.source === 'garmin' ? 1 : 2))
+        : null;
     const calories = this.toOptionalNumber(details.calories);
     const locationLabel = this.buildLocationLabel(details);
     const activityDateValue =
@@ -892,6 +913,15 @@ export class FinishedService {
       duration: details.duration ?? null,
       pace: this.toStringValue(details.pace),
       link: this.toStringValue(details.link),
+      source: this.toStringValue(details.source),
+      garminActivityId: this.toStringValue(details.garminActivityId),
+      garminDeviceName: this.toStringValue(details.garminDeviceName),
+      garminRecordedRpe: this.toOptionalNumber(details.garminRecordedRpe),
+      garminWorkoutFeel: this.toOptionalNumber(details.garminWorkoutFeel),
+      attribution:
+        details.source === 'garmin'
+          ? `Garmin${this.toStringValue(details.garminDeviceName) ? ' ' + this.toStringValue(details.garminDeviceName) : ''}`
+          : null,
       linkstrava: this.toStringValue(details.linkstrava),
       summaryPolyline: this.toStringValue(details.summaryPolyline),
       review,
@@ -1108,10 +1138,10 @@ export class FinishedService {
     };
   }
 
-  private async notifyTeacherWhenStudentCompletesRunningWorkouts(
+  async notifyTeacherWhenStudentCompletesRunningWorkouts(
     customerId: number,
     finishedId: number,
-    workout: WorkoutsEntity,
+    workout: Pick<WorkoutsEntity, 'running'>,
   ) {
     if (!workout?.running) {
       return;

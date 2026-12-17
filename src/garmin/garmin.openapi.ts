@@ -1,3 +1,4 @@
+import { garminActivityPaths } from './activities/garmin-activities.openapi';
 const json = (schema: object) => ({ 'application/json': { schema } });
 const error = (description: string) => ({ description });
 const protectedOperation = {
@@ -43,9 +44,9 @@ export const garminContract = {
   openapi: '3.0.3',
   info: {
     title: 'Foltz — Conexão Garmin',
-    version: '1.0.0',
+    version: '1.1.0',
     description:
-      'Conexão de contas Garmin. Exportação de treinos e importação de atividades serão entregas posteriores. Nenhuma resposta pública contém tokens Garmin.',
+      'Conexão de contas e importação de atividades Garmin, seleção e finalização de treinos. Envio de treinos prescritos ainda não disponível. Nenhuma resposta pública contém tokens Garmin.',
   },
   servers: [{ url: '/api/v2' }],
   components: {
@@ -54,6 +55,7 @@ export const garminContract = {
     },
   },
   paths: {
+    ...garminActivityPaths,
     '/garmin/connect': {
       post: {
         ...protectedOperation,

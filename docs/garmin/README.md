@@ -1,6 +1,6 @@
-# Conexão Garmin — primeira entrega
+# Conexão Garmin
 
-Implementa apenas conexão de contas. Ainda não importa atividades, não conclui treinos automaticamente e não envia treinos ou agendamentos. Nenhuma alteração é necessária na integração Strava existente.
+Implementa conexão de contas. A importação de atividades, PSE via FIT e finalização de corrida estão descritas em [Atividades Garmin](activities.md), incluindo a nova migration e configuração dos webhooks. Não conclui treinos automaticamente nem envia treinos prescritos ou agendamentos.
 
 ## Configuração e publicação
 
@@ -8,7 +8,7 @@ Implementa apenas conexão de contas. Ainda não importa atividades, não conclu
 2. Configurar as variáveis indicadas em `environment.example` no arquivo ignorado `.env.development.local` e na Vercel, conforme o ambiente a testar. Credenciais e chaves de criptografia não devem entrar no Git, no app mobile ou em logs.
 3. Usar `GARMIN_REDIRECT_URI` exatamente igual ao registrado no portal. Para testar o callback na API local, será necessário registrar e configurar um endereço HTTPS de desenvolvimento acessível ao navegador. O callback de produção não grava conexões no banco local.
 4. Publicar a API e cadastrar no API Tools da Garmin a URL `https://jf-app-api.vercel.app/api/v2/garmin/webhooks/SEU_SEGREDO` nos tipos de notificação de desconexão (`deregistrations`) e mudança de permissões (`userPermissionsChange`). A URL é uma credencial e não deve ser publicada ou incluída em logs de monitoramento. A documentação fornecida não define assinatura do payload; nesta entrega o endpoint usa uma URL HTTPS com segredo de alta entropia. Novos domínios podem depender da análise da Garmin.
-5. Não habilitar o recebimento de `activities`, `activityDetails` ou `activityFiles` nessa URL: importação de atividades será outra entrega. O endpoint rejeita esses tipos para não confirmar e perder dados não processados.
+5. Os tipos de atividade usam outra URL, terminada em `/activities`. Seguir [a configuração de atividades](activities.md) antes de habilitá-los. O endpoint original aceita somente consentimento.
 6. Deixar `GARMIN_APP_RETURN_URI` vazio até existir a rota correspondente no aplicativo. Sem essa variável, o callback exibe JSON. Depois, configurar uma URI fixa, por exemplo `jfapp:///garmin`, somente quando essa rota for implementada. URLs recebidas de usuários não são aceitas como destino de retorno.
 
 Swagger em `/api/v2/docs`: selecionar **Garmin — Conexão**. Contrato JSON em `/api/v2/garmin/docs-json`. O contrato antropométrico permanece em `/api/v2/docs-json`.
@@ -43,7 +43,7 @@ Status de exemplo:
 
 `canImportActivities` e `canExportWorkouts` indicam permissões concedidas, não que essas funcionalidades já estejam implementadas. O aluno pode conectar sem conceder ambas as permissões. `reconnect_required` indica credenciais expiradas ou rejeitadas; será necessário iniciar nova autorização. Revogar apenas uma permissão não equivale a desconectar toda a conta.
 
-A desconexão é idempotente. Falha temporária na revogação remota retorna 502 e mantém o vínculo para permitir nova tentativa; eventual token recém-renovado é preservado. Se não houver credenciais válidas para revogar o registro, o vínculo local é removido e `remoteRevoked=false`: orientar o aluno a remover a conexão também nas configurações do Garmin Connect. A remoção do vínculo não afirma excluir atividades, pois esta entrega ainda não as armazena.
+A desconexão é idempotente. Falha temporária na revogação remota retorna 502 e mantém o vínculo para permitir nova tentativa; eventual token recém-renovado é preservado. Se não houver credenciais válidas para revogar o registro, o vínculo local é removido e `remoteRevoked=false`: orientar o aluno a remover a conexão também nas configurações do Garmin Connect. A remoção do vínculo elimina credenciais de jobs pendentes, mas não exclui atividades e finalizações previamente confirmadas.
 
 ## Segurança e execução na Vercel
 

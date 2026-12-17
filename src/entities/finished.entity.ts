@@ -48,8 +48,41 @@ export class FinishedEntity {
   @Column({ type: 'text', nullable: true })
   linkstrava: string;
 
-  @Column({ type: 'int', nullable: true })
+  @Column({
+    type: 'numeric',
+    precision: 3,
+    scale: 1,
+    nullable: true,
+    transformer: {
+      to: (value: number | null) => value,
+      from: (value: string | null) => (value === null ? null : Number(value)),
+    },
+  })
   rpe: number;
+
+  @Column({ name: 'garmin_activity_id', type: 'uuid', nullable: true })
+  garminActivityId?: string;
+
+  @Column({ name: 'garmin_device_name', nullable: true })
+  garminDeviceName?: string;
+
+  @Column({
+    name: 'garmin_recorded_rpe',
+    type: 'numeric',
+    precision: 3,
+    scale: 1,
+    nullable: true,
+  })
+  garminRecordedRpe?: number;
+
+  @Column({
+    name: 'garmin_workout_feel',
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    nullable: true,
+  })
+  garminWorkoutFeel?: number;
 
   @Column({ type: 'varchar', nullable: true })
   trimp: string;
