@@ -19,7 +19,7 @@ import { GarminActivitiesService } from './garmin-activities.service';
 import {
   GarminActivityListDto,
   GarminFinalizeDto,
-  GarminResolveDto,
+  GarminMatchDto,
 } from './garmin-activity.dto';
 import { GarminActivityFiles } from './garmin-files.service';
 import { GarminActivityIngestion } from './garmin-ingestion.service';
@@ -39,11 +39,11 @@ export class GarminActivitiesController {
       throw new UnauthorizedException();
   }
   @Header('Cache-Control', 'no-store')
-  @Post('activities/resolve')
+  @Post('activities/match')
   @HttpCode(200)
   @Roles(UserType.User)
-  resolve(@Req() req, @Body() dto: GarminResolveDto) {
-    return this.activities.resolve(req.user.userId, dto.sharedText);
+  match(@Req() req, @Body() dto: GarminMatchDto) {
+    return this.activities.match(req.user.userId, dto);
   }
   @Header('Cache-Control', 'no-store')
   @Get('activities')
@@ -56,16 +56,6 @@ export class GarminActivitiesController {
   @Roles(UserType.User)
   get(@Req() req, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.activities.get(req.user.userId, id);
-  }
-  @Header('Cache-Control', 'no-store')
-  @Get('activities/:id/candidates')
-  @Roles(UserType.User)
-  candidates(
-    @Req() req,
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Query() q: GarminActivityListDto,
-  ) {
-    return this.activities.candidates(req.user.userId, id, q);
   }
   @Header('Cache-Control', 'no-store')
   @Post('activities/:id/finalize')

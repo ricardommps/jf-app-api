@@ -1,7 +1,6 @@
 import { execFileSync } from 'child_process';
 import { resolve } from 'path';
 import {
-  extractGarminLink,
   formValues,
   fromSummary,
   localActivityDate,
@@ -61,24 +60,6 @@ describe('Garmin activity data boundaries', () => {
     expect(localActivityDate(time, -10800)).toBe('2026-12-31');
     expect(localActivityDate(time, null)).toBe('2026-12-31');
     expect(localActivityDate(time, 3600)).toBe('2027-01-01');
-  });
-  it('resolves shared text without retaining share credentials', () => {
-    expect(
-      extractGarminLink(
-        'Veja minha corrida! https://connect.garmin.com/modern/activity/12345678901?share_unique_id=private.',
-      ),
-    ).toEqual({
-      providerActivityId: '12345678901',
-      url: 'https://connect.garmin.com/modern/activity/12345678901',
-    });
-  });
-  it.each([
-    'http://connect.garmin.com/modern/activity/12',
-    'https://evil.com/modern/activity/12',
-    'https://connect.garmin.com.evil.com/modern/activity/12',
-    'https://connect.garmin.com/modern/activity/12 https://connect.garmin.com/modern/activity/13',
-  ])('rejects ambiguous or unsupported shared links: %s', (text) => {
-    expect(() => extractGarminLink(text)).toThrow();
   });
   it.each([
     'http://apis.garmin.com/wellness-api/rest/activityFile?id=a&token=b',

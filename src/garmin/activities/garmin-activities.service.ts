@@ -12,23 +12,14 @@ import { GarminActivityFiles } from './garmin-files.service';
 import {
   GarminActivityListDto,
   GarminFinalizeDto,
+  GarminMatchDto,
 } from './garmin-activity.dto';
 import {
-  extractGarminLink,
   formValues,
   isRunning,
   mergeMetrics,
   Metrics,
 } from './garmin-activity.model';
-
-const candidatesSql = `SELECT w.id::text AS id, 'workouts' AS source, w.title AS title,
- COALESCE(w.workout_date_other,w.date_published)::date::text AS date FROM workouts w JOIN program p ON p.id=w.program_id
- WHERE p.customer_id=$1 AND p.hide IS NOT TRUE AND w.published AND w.hide IS NOT TRUE AND w.running AND w.finished IS NOT TRUE
- AND COALESCE(w.workout_date_other,w.date_published)::date <= $2::date
- UNION ALL SELECT w.id::text, 'workout', w.name, COALESCE(w.workout_date_other,w.date_published)::date::text
- FROM workout w JOIN program p ON p.id=w.program_id WHERE p.customer_id=$1 AND p.hide IS NOT TRUE
- AND w.published AND w.hide IS NOT TRUE AND w.running AND w.finished IS NOT TRUE
- AND COALESCE(w.workout_date_other,w.date_published)::date <= $2::date`;
 
 @Injectable()
 export class GarminActivitiesService {
@@ -111,88 +102,96 @@ export class GarminActivitiesService {
     await this.customer(customerId);
     return this.view(await this.row(customerId, id));
   }
-  async resolve(customerId: number, sharedText: string) {
+  async match(customerId: number, dto: GarminMatchDto) {
     await this.customer(customerId);
-    const link = extractGarminLink(sharedText);
-    const [a] = await this.db.query(
-      'SELECT id FROM garmin_activities WHERE customer_id=$1 AND provider_activity_id=$2',
-      [customerId, link.providerActivityId],
+    this.validateWorkoutId(dto.workoutId, dto.workoutSource);
+    const table = dto.workoutSource;
+    const [w] = await this.db.query(
+      `SELECT w.finished, EXISTS(SELECT 1 FROM finished f WHERE ${table === 'workouts' ? 'f.workouts_id' : 'f.workout_id'}=w.id) AS has_execution,
+       w.date_published::date::text AS primary_date,
+       w.workout_date_other::date::text AS alternative_date
+       FROM ${table} w JOIN program p ON p.id=w.program_id
+       WHERE w.id=$1 AND p.customer_id=$2 AND p.hide IS NOT TRUE
+       AND w.running AND w.published AND w.hide IS NOT TRUE`,
+      [dto.workoutId, customerId],
     );
-    if (!a)
-      return { status: 'pending_sync', retryAfterSeconds: 10, link: link.url };
-    await this.files.process(1, customerId, a.id);
-    const activity = await this.get(customerId, a.id);
-    const [finished] = await this.db.query(
-      'SELECT id FROM finished WHERE garmin_activity_id=$1',
-      [a.id],
+    if (!w) throw new NotFoundException('GARMIN_WORKOUT_NOT_FOUND');
+    const [connection] = await this.db.query(
+      `SELECT customer_id FROM garmin_connections WHERE customer_id=$1
+       AND status='connected' AND permissions ? 'ACTIVITY_EXPORT'`,
+      [customerId],
     );
-    if (finished)
-      return { status: 'already_finalized', activity, finishedId: finished.id };
-    if (!activity.ready)
-      return {
-        status:
-          activity.type && !isRunning(activity.type)
-            ? 'unsupported_activity'
-            : 'pending_sync',
-        activity,
-        retryAfterSeconds: 10,
-      };
-    return {
-      status: 'ready',
-      activity,
-      candidates: await this.candidates(customerId, a.id, {
-        page: 1,
-        pageSize: 30,
-      }),
+    const dates = [
+      ...new Set(
+        (dto.executionDate
+          ? [dto.executionDate]
+          : [w.primary_date, w.alternative_date]
+        ).filter(Boolean),
+      ),
+    ];
+    const empty = {
+      items: [],
+      total: 0,
+      page: dto.page,
+      pageSize: dto.pageSize,
+      matchedDate: null,
+      primaryDate: w.primary_date,
+      alternativeDate: w.alternative_date,
+      workoutSource: dto.workoutSource,
+      connected: !!connection,
     };
-  }
-  async candidates(customerId: number, id: string, q: GarminActivityListDto) {
-    await this.customer(customerId);
-    const a = await this.row(customerId, id);
-    if (!a.activity_date || !isRunning(a.activity_type))
-      return {
-        items: [],
-        total: 0,
-        sameDayCount: 0,
-        overdueCount: 0,
-        autoSelect: null,
-        page: q.page,
-        pageSize: q.pageSize,
-      };
-    const [counts] = await this.db.query(
-      `SELECT count(*)::int AS total,count(*) FILTER(WHERE date::date=$2::date)::int AS today FROM (${candidatesSql}) c`,
-      [customerId, a.activity_date],
+    if (!connection || !dates.length || w.finished || w.has_execution)
+      return empty;
+    // activity_date is the Garmin local calendar day, never the server UTC day.
+    // Exclude already linked activities and other sports before choosing the day.
+    const filter = `a.customer_id=$1 AND a.activity_date=ANY($2::date[])
+      AND a.started_at IS NOT NULL AND a.activity_type=ANY($3::text[])
+      AND NOT EXISTS(SELECT 1 FROM finished f WHERE f.garmin_activity_id=a.id)`;
+    const types = dto.outdoor
+      ? ['RUNNING', 'TRAIL_RUNNING', 'TRACK_RUNNING', 'ULTRA_RUN']
+      : ['TREADMILL_RUNNING', 'INDOOR_RUNNING', 'VIRTUAL_RUN'];
+    const counts = await this.db.query(
+      `SELECT a.activity_date::text AS date,count(*)::int AS total
+       FROM garmin_activities a WHERE ${filter} GROUP BY a.activity_date`,
+      [customerId, dates, types],
     );
+    const matchedDate = dates.find((date) =>
+      counts.some((c) => c.date === date),
+    );
+    if (!matchedDate) return empty;
     const rows = await this.db.query(
-      `SELECT * FROM (${candidatesSql}) c ORDER BY date DESC,source,id LIMIT $3 OFFSET $4`,
-      [customerId, a.activity_date, q.pageSize, (q.page - 1) * q.pageSize],
+      `SELECT a.*,a.activity_date::text AS activity_date,j.state AS file_state
+       FROM garmin_activities a LEFT JOIN garmin_activity_file_jobs j ON j.activity_id=a.id
+       WHERE ${filter} ORDER BY a.started_at DESC,a.id LIMIT $4 OFFSET $5`,
+      [
+        customerId,
+        [matchedDate],
+        types,
+        dto.pageSize,
+        (dto.page - 1) * dto.pageSize,
+      ],
     );
-    const items = rows.map((w) => ({
-      ...w,
-      overdue: w.date < a.activity_date,
-    }));
     return {
-      items,
-      total: counts.total,
-      sameDayCount: counts.today,
-      overdueCount: counts.total - counts.today,
-      autoSelect:
-        counts.total === 1 && counts.today === 1 && q.page === 1
-          ? items[0]
-          : null,
-      page: q.page,
-      pageSize: q.pageSize,
+      ...empty,
+      matchedDate,
+      total: counts.find((c) => c.date === matchedDate).total,
+      items: rows.map((a) => this.view(a)),
     };
   }
-  async finalize(customerId: number, id: string, dto: GarminFinalizeDto) {
+  private validateWorkoutId(id: string, source: 'workouts' | 'workout') {
+    if (!['workouts', 'workout'].includes(source))
+      throw new BadRequestException('GARMIN_INVALID_WORKOUT_ID');
     if (
-      dto.workoutSource === 'workouts'
+      source === 'workouts'
         ? !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-            dto.workoutId,
+            id,
           )
-        : !/^[1-9][0-9]{0,8}$/.test(dto.workoutId)
+        : !/^[1-9][0-9]{0,8}$/.test(id)
     )
       throw new BadRequestException('GARMIN_INVALID_WORKOUT_ID');
+  }
+  async finalize(customerId: number, id: string, dto: GarminFinalizeDto) {
+    this.validateWorkoutId(dto.workoutId, dto.workoutSource);
     const result = await this.db.transaction(async (m) => {
       await this.customer(customerId, m, true);
       const a = await this.row(customerId, id, m, true);
@@ -227,7 +226,9 @@ export class GarminActivitiesService {
         !w.running ||
         w.finished ||
         !w.scheduled_date ||
-        w.scheduled_date > a.activity_date
+        (dto.executionDate
+          ? dto.executionDate !== a.activity_date
+          : w.scheduled_date > a.activity_date)
       )
         throw new ConflictException('GARMIN_WORKOUT_NOT_ELIGIBLE');
       const [prior] = await m.query(
@@ -236,6 +237,12 @@ export class GarminActivitiesService {
       );
       if (prior)
         throw new ConflictException('GARMIN_WORKOUT_ALREADY_FINALIZED');
+      const [consent] = await m.query(
+        `SELECT customer_id FROM garmin_connections WHERE customer_id=$1 AND status='connected' AND permissions ? 'ACTIVITY_EXPORT'`,
+        [customerId],
+      );
+      if (!consent)
+        throw new ForbiddenException('GARMIN_ACTIVITY_PERMISSION_REQUIRED');
       const metrics: Metrics = mergeMetrics(a.summary_metrics, a.fit_metrics);
       for (const key of [
         'distanceMeters',
@@ -252,7 +259,11 @@ export class GarminActivitiesService {
       const fields = {
         workouts_id: table === 'workouts' ? dto.workoutId : null,
         workout_id: table === 'workout' ? dto.workoutId : null,
-        execution_day: new Date(a.started_at).toISOString(),
+        // execution_day is the calendar date selected in the form, as in
+        // manual completion. The precise start instant remains on the activity.
+        execution_day: dto.executionDate
+          ? `${dto.executionDate} 12:00:00.00`
+          : new Date(a.started_at).toISOString(),
         source: 'garmin',
         external_id: null,
         garmin_activity_id: id,
@@ -279,6 +290,16 @@ export class GarminActivitiesService {
         outdoor: dto.outdoor ?? a.activity_type !== 'TREADMILL_RUNNING',
         unrealized: false,
         check_list: '[]',
+        ...(dto.intensities
+          ? {
+              intensities: dto.intensities.map(String),
+              unitmeasurement: dto.unitMeasurement ?? 'pace',
+              warm_up_duration: dto.warmUpDuration ?? null,
+              warm_up_intensities: dto.warmUpIntensities ?? null,
+              cool_down_duration: dto.coolDownDuration ?? null,
+              cool_down_intensities: dto.coolDownIntensities ?? null,
+            }
+          : {}),
       };
       const keys = Object.keys(fields);
       const [saved] = await m.query(

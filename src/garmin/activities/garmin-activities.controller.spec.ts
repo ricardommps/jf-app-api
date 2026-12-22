@@ -17,8 +17,7 @@ describe('Garmin activity endpoints', () => {
   const service = {
     list: jest.fn(),
     get: jest.fn(),
-    resolve: jest.fn(),
-    candidates: jest.fn(),
+    match: jest.fn(),
     finalize: jest.fn(),
   };
   const files = { schedule: jest.fn(), process: jest.fn() };
@@ -60,8 +59,7 @@ describe('Garmin activity endpoints', () => {
   it.each([
     ['get', 'activities'],
     ['get', `activities/${id}`],
-    ['get', `activities/${id}/candidates`],
-    ['post', 'activities/resolve'],
+    ['post', 'activities/match'],
     ['post', `activities/${id}/finalize`],
   ])('requires student JWT for %s %s', async (method, path) => {
     await request(app.getHttpServer())
@@ -73,19 +71,27 @@ describe('Garmin activity endpoints', () => {
       .expect(403);
   });
   it('takes owner only from verified JWT and rejects spoofed customer ID', async () => {
-    service.resolve.mockResolvedValue({ status: 'pending_sync' });
+    service.match.mockResolvedValue({ items: [] });
     await request(app.getHttpServer())
-      .post('/api/v2/garmin/activities/resolve')
+      .post('/api/v2/garmin/activities/match')
       .set('Authorization', auth())
-      .send({ sharedText: 'link', customerId: 3 })
+      .send({
+        workoutId: id,
+        workoutSource: 'workouts',
+        outdoor: true,
+        customerId: 3,
+      })
       .expect(400);
     await request(app.getHttpServer())
-      .post('/api/v2/garmin/activities/resolve')
+      .post('/api/v2/garmin/activities/match')
       .set('Authorization', auth())
-      .send({ sharedText: 'link' })
+      .send({ workoutId: id, workoutSource: 'workouts', outdoor: true })
       .expect('Cache-Control', 'no-store')
       .expect(200);
-    expect(service.resolve).toHaveBeenCalledWith(2, 'link');
+    expect(service.match).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({ workoutId: id, outdoor: true }),
+    );
   });
   it('validates pagination, UUID and subjective scale', async () => {
     await request(app.getHttpServer())
@@ -116,6 +122,31 @@ describe('Garmin activity endpoints', () => {
       rpe: null,
       timerSeconds: null,
     });
+  });
+  it.each(['2026-02-30', '16/12/2026', '2026-12-16T10:00:00Z'])(
+    'rejects an invalid selected date: %s',
+    async (executionDate) => {
+      await request(app.getHttpServer())
+        .post('/api/v2/garmin/activities/match')
+        .set('Authorization', auth())
+        .send({
+          workoutId: id,
+          workoutSource: 'workouts',
+          outdoor: false,
+          executionDate,
+        })
+        .expect(400);
+    },
+  );
+  it('removes the old sharing endpoints', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v2/garmin/activities/resolve')
+      .set('Authorization', auth())
+      .expect(404);
+    await request(app.getHttpServer())
+      .get(`/api/v2/garmin/activities/${id}/candidates`)
+      .set('Authorization', auth())
+      .expect(404);
   });
   it('requires webhook secret, persists before scheduling files and acknowledges only success', async () => {
     await request(app.getHttpServer())

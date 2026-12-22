@@ -112,39 +112,6 @@ export function isRunning(type: string | null): boolean {
     ].includes(type.toUpperCase())
   );
 }
-export function extractGarminLink(sharedText: string) {
-  const ids = new Set<string>();
-  for (const candidate of sharedText.match(/https?:\/\/[^\s<>"']+/gi) ?? []) {
-    try {
-      const url = new URL(candidate.replace(/[),.;\]]+$/, ''));
-      if (
-        url.protocol !== 'https:' ||
-        url.hostname !== 'connect.garmin.com' ||
-        url.port ||
-        url.username ||
-        url.password
-      )
-        continue;
-      const match = url.pathname.match(
-        /^\/(?:modern\/)?activity\/([1-9][0-9]{0,19})\/?$/,
-      );
-      if (match) ids.add(activityId(match[1]));
-    } catch {
-      /* Unsupported URLs must never be fetched. */
-    }
-  }
-  if (ids.size !== 1)
-    throw new BadRequestException(
-      ids.size
-        ? 'GARMIN_MULTIPLE_ACTIVITY_LINKS'
-        : 'GARMIN_UNSUPPORTED_ACTIVITY_LINK',
-    );
-  const id = [...ids][0];
-  return {
-    providerActivityId: id,
-    url: `https://connect.garmin.com/modern/activity/${id}`,
-  };
-}
 export function formValues(m: Metrics, rpe: number | null) {
   const pace =
     m.paceSecondsPerKm == null ? null : Math.round(m.paceSecondsPerKm);

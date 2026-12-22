@@ -54,25 +54,31 @@ export const garminActivityPaths = {
       parameters: pagination,
     },
   },
-  '/garmin/activities/resolve': {
+  '/garmin/activities/match': {
     post: {
       ...secured,
-      operationId: 'garminResolveActivity',
-      summary: 'Resolve texto/link compartilhado do Garmin Connect.',
+      operationId: 'garminMatchActivities',
+      summary:
+        'Busca corridas para finalizar o treino selecionado, incluindo indoor.',
       description:
-        'Não consulta a página pública. Retorna pending_sync com retryAfterSeconds, ready com atividade e candidatos, unsupported_activity ou already_finalized. PSE ausente é null; workoutFeel não é comentário.',
+        'Consulta atividades recebidas pelos webhooks. Sem executionDate, prioriza date_published e usa workout_date_other somente se não houver corridas disponíveis na data principal. Com executionDate, busca apenas o dia selecionado. Usa o dia local Garmin, exclui atividades já vinculadas e respeita o tipo indoor/outdoor. Retorna items,total,page,pageSize,matchedDate,primaryDate,alternativeDate,workoutSource,connected. Nenhum resultado ou falha de conexão deve impedir preenchimento manual.',
       requestBody: {
         required: true,
         content: json({
           type: 'object',
-          required: ['sharedText'],
           additionalProperties: false,
+          required: ['workoutId', 'workoutSource', 'outdoor'],
           properties: {
-            sharedText: {
-              type: 'string',
-              maxLength: 5000,
-              example:
-                'Minha corrida: https://connect.garmin.com/modern/activity/12345678901',
+            workoutId: { type: 'string' },
+            workoutSource: { type: 'string', enum: ['workouts', 'workout'] },
+            outdoor: { type: 'boolean' },
+            executionDate: { type: 'string', format: 'date' },
+            page: { type: 'integer', minimum: 1, default: 1 },
+            pageSize: {
+              type: 'integer',
+              minimum: 1,
+              maximum: 100,
+              default: 30,
             },
           },
         }),
@@ -85,16 +91,6 @@ export const garminActivityPaths = {
       operationId: 'garminActivity',
       summary: 'Métricas em SI, PSE, sensação e prefill para formulário atual.',
       parameters: [id],
-    },
-  },
-  '/garmin/activities/{id}/candidates': {
-    get: {
-      ...secured,
-      operationId: 'garminActivityCandidates',
-      summary: 'Treinos pendentes do dia de execução e anteriores, paginados.',
-      description:
-        'Usa a data local da atividade e a data reagendada do treino quando houver. autoSelect somente com um único candidato no dia. Um treino atrasado sempre exige seleção.',
-      parameters: [id, ...pagination],
     },
   },
   '/garmin/activities/{id}/finalize': {
@@ -117,6 +113,22 @@ export const garminActivityPaths = {
             rpe: { ...nullableNumber(10), multipleOf: 0.1 },
             comments: { type: 'string', maxLength: 5000 },
             outdoor: { type: 'boolean' },
+            executionDate: {
+              type: 'string',
+              format: 'date',
+              description:
+                'Dia selecionado; deve ser igual ao dia local da atividade.',
+            },
+            intensities: {
+              type: 'array',
+              maxItems: 200,
+              items: { type: 'number', minimum: 0, maximum: 1e6 },
+            },
+            unitMeasurement: { type: 'string', enum: ['pace', 'km'] },
+            warmUpDuration: nullableNumber(2592000),
+            warmUpIntensities: nullableNumber(1e6),
+            coolDownDuration: nullableNumber(2592000),
+            coolDownIntensities: nullableNumber(1e6),
             distanceMeters: nullableNumber(1e7),
             timerSeconds: nullableNumber(2592000),
             paceSecondsPerKm: nullableNumber(3600),
@@ -155,7 +167,7 @@ export const garminActivityPaths = {
       summary:
         'Drena até dois arquivos pendentes com limite global de downloads.',
       description:
-        'Endpoint interno para agendador externo via POST; não cadastrar como webhook Garmin. Filas sobrevivem reinicializações. Sem agendador, novas notificações e resolve também drenam a fila.',
+        'Endpoint interno para agendador externo via POST; não cadastrar como webhook Garmin. Filas sobrevivem reinicializações. Sem agendador, novas notificações também drenam a fila.',
       parameters: [secret],
       responses: {
         '200': success,
