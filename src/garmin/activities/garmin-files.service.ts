@@ -4,6 +4,7 @@ import axios from 'axios';
 import { randomUUID } from 'crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import { GarminCrypto } from '../garmin.crypto';
+import { GarminService } from '../garmin.service';
 import { GarminFitDecoder } from './garmin-fit.decoder';
 import { validateFileCallback } from './garmin-ingestion.service';
 
@@ -13,11 +14,12 @@ export class GarminActivityFiles {
     private readonly db: DataSource,
     private readonly crypto: GarminCrypto,
     private readonly decoder: GarminFitDecoder,
+    private readonly garmin: GarminService,
   ) {}
 
-  schedule() {
+  schedule(customerId?: number) {
     // The durable row survives cancelled/timed-out Vercel invocations.
-    waitUntil(this.process(2).catch(() => undefined));
+    waitUntil(this.process(2, customerId).catch(() => undefined));
   }
 
   async process(limit = 2, customerId?: number, activityId?: string) {
@@ -94,6 +96,14 @@ export class GarminActivityFiles {
   }
 
   private async run(job: any) {
+    let phase:
+      | 'authorize'
+      | 'callback'
+      | 'token'
+      | 'download'
+      | 'save_file'
+      | 'decode'
+      | 'save_result' = 'authorize';
     try {
       if (!(await this.authorized(job))) {
         await this.finish(job, 'unavailable', 'GARMIN_CONSENT_REVOKED');
@@ -113,25 +123,35 @@ export class GarminActivityFiles {
           await this.finish(job, 'unavailable', 'GARMIN_FILE_EXPIRED');
           return;
         }
+        phase = 'callback';
         const url = validateFileCallback(
           this.crypto.decrypt(
             job.callback_encrypted,
             `activity-file:${job.customer_id}:${job.activity_id}`,
           ),
         );
+        // The callback query token identifies this file; it does not replace OAuth.
+        // Validate the destination BEFORE retrieving credentials. Never follow redirects.
+        phase = 'token';
+        const accessToken = await this.garmin.getValidAccessToken(
+          job.customer_id,
+        );
+        phase = 'download';
         const response = await axios.get<ArrayBuffer>(url, {
+          headers: { Authorization: `Bearer ${accessToken}` },
           responseType: 'arraybuffer',
           timeout: 6000,
           maxRedirects: 0,
           maxContentLength: 4 * 1024 * 1024,
           maxBodyLength: 4 * 1024 * 1024,
-          // No Foltz/Garmin bearer header, cookies, proxy or user-controlled destination.
+          // Only the Garmin OAuth token goes to the validated Garmin destination.
           proxy: false,
         });
         bytes = Buffer.from(response.data);
         if (bytes.length > 4 * 1024 * 1024)
           throw new Error('GARMIN_FIT_TOO_LARGE');
         // Persist before parsing: callback URLs support a single download.
+        phase = 'save_file';
         await this.db.query(
           `UPDATE garmin_activity_file_jobs SET file_encrypted=$3,updated_at=now()
           WHERE id=$1 AND lease_id=$2`,
@@ -145,7 +165,9 @@ export class GarminActivityFiles {
           ],
         );
       }
+      phase = 'decode';
       const result = await this.decoder.decode(bytes, job.started_at);
+      phase = 'save_result';
       await this.db.transaction(async (m) => {
         await m.query('SELECT id FROM customer WHERE id=$1 FOR UPDATE', [
           job.customer_id,
@@ -194,7 +216,22 @@ export class GarminActivityFiles {
           ? 'GARMIN_FILE_UNAVAILABLE'
           : invalid
             ? (error as Error).message
-            : 'GARMIN_FILE_PROCESSING_FAILED',
+            : remote &&
+                Number.isInteger(remote) &&
+                remote >= 400 &&
+                remote <= 599
+              ? `GARMIN_FILE_HTTP_${remote}`
+              : (
+                  {
+                    authorize: 'GARMIN_FILE_AUTHORIZATION_FAILED',
+                    callback: 'GARMIN_FILE_CALLBACK_INVALID',
+                    token: 'GARMIN_FILE_TOKEN_FAILED',
+                    download: 'GARMIN_FILE_DOWNLOAD_FAILED',
+                    save_file: 'GARMIN_FILE_PERSIST_FAILED',
+                    decode: 'GARMIN_FILE_DECODE_FAILED',
+                    save_result: 'GARMIN_FILE_SAVE_RESULT_FAILED',
+                  } as const
+                )[phase],
       );
     }
   }

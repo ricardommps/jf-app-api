@@ -42,8 +42,11 @@ export class GarminActivitiesController {
   @Post('activities/match')
   @HttpCode(200)
   @Roles(UserType.User)
-  match(@Req() req, @Body() dto: GarminMatchDto) {
-    return this.activities.match(req.user.userId, dto);
+  async match(@Req() req, @Body() dto: GarminMatchDto) {
+    const result = await this.activities.match(req.user.userId, dto);
+    // Retry only this student's due file jobs without delaying the form response.
+    if (result.connected) this.files.schedule(req.user.userId);
+    return result;
   }
   @Header('Cache-Control', 'no-store')
   @Get('activities')

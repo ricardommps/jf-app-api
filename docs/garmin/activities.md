@@ -59,7 +59,7 @@ Activity API JSON 2.1 não documenta PSE/comentários. O FIT pode conter `sessio
 
 `recordedRpe` preserva o valor Garmin; `rpe` da finalização pode ser alterado pelo aluno. Um FIT recebido depois da finalização atualiza a atividade, sem reescrever a PSE já confirmada. Comentário textual segue informado pelo aluno.
 
-O decoder rejeita CRC inválido, arquivo acima de 4MiB, sessão não corrida, múltiplas sessões e divergência de início superior a um minuto. Faz download somente de HTTPS `apis.garmin.com/wellness-api/rest/activityFile`, sem redirects ou credenciais Foltz. Revogação remove credenciais de jobs pendentes e impede novos downloads; não declara excluir o histórico já confirmado.
+O decoder rejeita CRC inválido, arquivo acima de 4MiB, sessão não corrida, múltiplas sessões e divergência de início superior a um minuto. Faz download somente de HTTPS `apis.garmin.com/wellness-api/rest/activityFile`, com `Authorization: Bearer` do usuário Garmin, sem redirects ou credenciais Foltz. O token da query do callback não substitui o access token OAuth. Revogação remove credenciais de jobs pendentes e impede novos downloads; não declara excluir o histórico já confirmado.
 
 Exibir atribuição Garmin e dispositivo quando disponível. Não enviar payloads, métricas reais, tokens ou URLs secretas a IA, logs de erro ou Sentry. Todos os testes usam dados sintéticos.
 
@@ -77,3 +77,9 @@ Os testes PostgreSQL exigem host local, criam schema temporário e copiam soment
 Após publicar, executar `node scripts/check-garmin-deployment.cjs https://jf-app-api.vercel.app`. A checagem é somente de leitura: confere o contrato OpenAPI e espera 401/403 ao chamar `/activities/match` sem credenciais. Um 404 não é aceitável: significa que o fluxo por data ainda não está publicado. A existência dos webhooks e de linhas em `garmin_activities` não comprova que esta rota está disponível. Não usar tokens de alunos em logs ou no script.
 
 Uma corrida com resumo JSON recebido já pode preencher distância, tempo, pace e link mesmo se o FIT está em `pending` ou `retry`. Esses estados podem deixar PSE e métricas exclusivas do arquivo indisponíveis, mas não bloqueiam a busca por data. A validação local cobre essa situação sem utilizar dados de alunos.
+
+## Recuperação de FIT pendente
+
+O download usa `GarminService.getValidAccessToken` para renovar o token quando necessário, somente após validar o destino Garmin. Nunca enviar token Foltz, logar URL de callback, cabeçalhos ou resposta do provedor. Um arquivo já baixado é reutilizado sem novo download nem nova consulta OAuth. Os códigos `GARMIN_FILE_HTTP_401`, `GARMIN_FILE_TOKEN_FAILED`, `GARMIN_FILE_DOWNLOAD_FAILED`, `GARMIN_FILE_PERSIST_FAILED`, `GARMIN_FILE_DECODE_FAILED` e `GARMIN_FILE_SAVE_RESULT_FAILED` distinguem as etapas sem dados sensíveis.
+
+A busca `/activities/match` também agenda, em segundo plano, até dois jobs elegíveis somente do aluno autenticado; isso inclui alunos cujo treino já foi finalizado. Mantém o limite de tentativas, `retry_at`, lease e rate limit. O agendador externo continua necessário para processar sem depender de o aluno abrir o app. A correção não requer migration nem novas variáveis. Após publicar, uma consulta do aluno ou o endpoint já existente de `process-files` permite tentar novamente callbacks ainda válidos. Não redefinir tentativas nem inventar autoavaliações; callbacks expirados ou usados podem precisar de reenvio pela ferramenta Garmin.

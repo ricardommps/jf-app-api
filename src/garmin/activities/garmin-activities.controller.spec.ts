@@ -93,6 +93,26 @@ describe('Garmin activity endpoints', () => {
       expect.objectContaining({ workoutId: id, outdoor: true }),
     );
   });
+  it('schedules due FIT retries only for the authenticated student, including an already-finished workout', async () => {
+    service.match.mockResolvedValue({ connected: true, items: [], total: 0 });
+    await request(app.getHttpServer())
+      .post('/api/v2/garmin/activities/match')
+      .set('Authorization', auth())
+      .send({ workoutId: id, workoutSource: 'workouts', outdoor: true })
+      .expect(200);
+    expect(files.schedule).toHaveBeenCalledWith(2);
+    expect(service.match.mock.invocationCallOrder[0]).toBeLessThan(
+      files.schedule.mock.invocationCallOrder[0],
+    );
+    files.schedule.mockClear();
+    service.match.mockResolvedValue({ connected: false, items: [], total: 0 });
+    await request(app.getHttpServer())
+      .post('/api/v2/garmin/activities/match')
+      .set('Authorization', auth())
+      .send({ workoutId: id, workoutSource: 'workouts', outdoor: true })
+      .expect(200);
+    expect(files.schedule).not.toHaveBeenCalled();
+  });
   it('validates pagination, UUID and subjective scale', async () => {
     await request(app.getHttpServer())
       .get('/api/v2/garmin/activities?pageSize=1000')

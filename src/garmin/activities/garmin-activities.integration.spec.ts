@@ -1,3 +1,4 @@
+import { GarminService } from '../garmin.service';
 import { FinishedService } from '../../finished/finished.service';
 import { ConfigService } from '@nestjs/config';
 import { parse } from 'dotenv';
@@ -25,6 +26,7 @@ suite('Garmin activities PostgreSQL integration (synthetic only)', () => {
     files: GarminActivityFiles;
   const schema = `garmin_activity_test_${randomBytes(6).toString('hex')}`;
   const decoder = { decode: jest.fn() };
+  const access = { getValidAccessToken: jest.fn() };
   const finished = {
     notifyTeacherWhenStudentCompletesRunningWorkouts: jest.fn(),
   };
@@ -112,6 +114,7 @@ suite('Garmin activities PostgreSQL integration (synthetic only)', () => {
       db,
       crypto,
       decoder as unknown as GarminFitDecoder,
+      access as unknown as GarminService,
     );
     service = new GarminActivitiesService(
       db,
@@ -122,6 +125,9 @@ suite('Garmin activities PostgreSQL integration (synthetic only)', () => {
   beforeEach(async () => {
     jest.restoreAllMocks();
     decoder.decode.mockReset();
+    access.getValidAccessToken
+      .mockReset()
+      .mockResolvedValue('synthetic-garmin-token');
     finished.notifyTeacherWhenStudentCompletesRunningWorkouts.mockReset();
     await db.query(
       `TRUNCATE ${['finished', 'garmin_activity_file_jobs', 'garmin_activities', 'garmin_connections', 'garmin_oauth_attempts', 'customer', 'workouts', 'workout', 'program', 'comments', 'notifications'].map((t) => schema + '.' + t).join(',')} CASCADE`,
@@ -492,6 +498,44 @@ suite('Garmin activities PostgreSQL integration (synthetic only)', () => {
       maxRedirects: 0,
       proxy: false,
       timeout: 6000,
+      headers: { Authorization: 'Bearer synthetic-garmin-token' },
+    });
+    expect(access.getValidAccessToken).toHaveBeenCalledWith(2);
+  });
+  it('retains a safe HTTP error code for failed file authentication without logging response secrets', async () => {
+    await file();
+    const get = jest.spyOn(axios, 'get').mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 401, data: { message: 'private-payload' } },
+      config: { headers: { Authorization: 'secret' }, url: callback },
+    });
+    await files.process(1);
+    const [job] = await db.query(
+      'SELECT state,error_code,file_encrypted FROM garmin_activity_file_jobs',
+    );
+    expect(job).toEqual({
+      state: 'retry',
+      error_code: 'GARMIN_FILE_HTTP_401',
+      file_encrypted: null,
+    });
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(job)).not.toContain('secret');
+    expect(JSON.stringify(job)).not.toContain('private-payload');
+  });
+  it('does not download if a valid OAuth token cannot be obtained', async () => {
+    await file();
+    access.getValidAccessToken.mockRejectedValue(
+      new Error('sensitive-token-error'),
+    );
+    const get = jest.spyOn(axios, 'get');
+    await files.process(1);
+    expect(get).not.toHaveBeenCalled();
+    const [job] = await db.query(
+      'SELECT state,error_code FROM garmin_activity_file_jobs',
+    );
+    expect(job).toEqual({
+      state: 'retry',
+      error_code: 'GARMIN_FILE_TOKEN_FAILED',
     });
   });
   it('revocation clears queued credentials and prevents downloads', async () => {
@@ -523,6 +567,7 @@ suite('Garmin activities PostgreSQL integration (synthetic only)', () => {
     );
     await files.process(1);
     expect(get).toHaveBeenCalledTimes(1);
+    expect(access.getValidAccessToken).toHaveBeenCalledTimes(1);
     expect(
       (await db.query('SELECT state FROM garmin_activity_file_jobs'))[0].state,
     ).toBe('ready');
